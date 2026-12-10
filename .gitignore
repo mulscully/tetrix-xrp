@@ -31,3 +31,6 @@ desktop.ini
 # Chat transcripts (kept in OneDrive, not published)
 reference/claude-session-export.zip
 reference/gemini-conversation.txt
+
+# Claude Code: personal settings
+.claude/settings.local.json
