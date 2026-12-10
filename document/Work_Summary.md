@@ -414,3 +414,21 @@ Still to do:
 **The project is on GitHub.** Everything (robot code, the Windows app's code, the laptop tools and these documents) is now stored at **github.com/mulscully/tetrix-xrp**, as a public project under the MIT licence, so other schools with XRPs could use it. Every change is recorded and can be undone. Builds, each laptop's settings, robot backups and any future PINs or keys are kept out. The student web page will be hosted from the same place with GitHub Pages, free.
 
 **A new name: MPRobotics GameField.** TETRIX is Pitsco's trademark. Saying a project *works with* TETRIX is fine, but using it as part of the program's own name is weaker, so the Windows app is now **MPRobotics GameField**. The README also says the project isn't affiliated with Pitsco or SparkFun. The app was rebuilt under the new name with its settings carried over.
+
+## The student web page: first version
+
+The test page for students is live at **mulscully.github.io/tetrix-xrp**. It opens in Chrome or Edge on Windows, Mac or Chromebook, with nothing to install. On the first try in Chrome it **connected to a real robot, drove it, and ran its autonomous**.
+
+![The student web page during a practice match, with the controller test open](images/web_practice_page.jpg)
+
+What a student can do on it:
+
+- **Connect** by picking the robot from Chrome's own list. The page then shows the robot's nickname, board, power and connection bars.
+- **Test autonomous**, **Drive** or **Full match**, with **Stop** (or the Space bar) at any time. Test autonomous ignores the controller and stops by itself at the end.
+- Drive with an Xbox controller, or the arrow keys.
+- **Robot info:** change the robot's nickname, board and power settings, saved on the robot itself, so every laptop sees the change.
+- **Controller test** (folded away until opened): a tile for every button and stick, named the way robot code uses it (`pad.a`, `pad.left_y`), with stick circles and a controller picture that lights up.
+
+The page speaks exactly the same messages as the Windows program, so the robots needed no change. Every change to the page is published automatically from GitHub within about a minute.
+
+**Still to try:** saving robot info to a real robot, and opening the page on a **student Mac** and a **school-managed Chromebook**, where school settings might block Chrome's Bluetooth.
