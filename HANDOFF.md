@@ -16,7 +16,7 @@ A teacher at Malvern Prep runs TETRIX MAX robots (TorqueNADO 44260 motors with e
 
 Goal: autonomous and teleop written by students, driven from a laptop over **Bluetooth** (school Wi-Fi blocks robot access points). A game is planned for 3 robots at once. There are **2 TETRIX robots** (XRP-220ec, XRP-4a615) and **1 stock XRP kit robot** (XRP-313a5, added 2026-11-30); the teacher has 10 V1 adapter boards and a V2 board on order.
 
-## Where we are (2026-12-10)
+## Where we are (2026-12-10, version 0.10.0)
 
 | Phase | Status |
 | --- | --- |
@@ -39,7 +39,8 @@ Goal: autonomous and teleop written by students, driven from a laptop over **Blu
 | Practice mode (single-robot program, step 1 of 4) | **Built 2026-12-09**, demo-tested, self-test PASS; not yet run on a real robot. Next: security decision (student program with PINs + teacher field program), then Blockly editor, then blocks to the robot over USB |
 | GitHub + new app name (2026-12-10) | **Done**: public repository https://github.com/mulscully/tetrix-xrp (MIT licence, not-affiliated note); app renamed **MPRobotics GameField** and rebuilt (self-test PASS, settings carried over) |
 | Student web app for Windows/Mac/Chromebook (2026-12-10) | **Test page LIVE** at https://mulscully.github.io/tetrix-xrp/ : connect, robot info (view + edit), power, drive, Test autonomous / Drive / Full match / Stop, controller test. Drove a real robot in Chrome on Windows. Not yet tried: saving robot info to a real robot, a student Mac, a school Chromebook |
-| Servo controls on the web page (2026-12-10) | **Built and live**: servos on buttons, position or continuous, Python written into teleop() and sent by USB. Try it works on Red XRP; full send + continuous still to confirm. Only Red XRP has the new robot library |
+| Servo and motor controls on the web page (2026-12-10) | **Built and live (0.10.0)**: Servos / Aux motors tabs, position or continuous servos, Motor 3/4, Python written into teleop() and sent by USB, read-only code view. Try it works on Red XRP; full send, continuous servo and a real Motor 3/4 still to confirm. No robot has 0.10.0 yet (updates this afternoon) |
+| Version numbers (2026-12-10) | **0.10.0** released on GitHub (v0.9.0 and v0.10.0 tags, Windows app zip in each release); CHANGELOG.md; robots report their version |
 | 1st-generation XRPs (Beta, RP2040) | Found 2026-12-09 (XRP-3862e, runs `Lab9M.py`). **Not changed (teacher's choice).** Robot code would need changes for it (no color light, 2 servo ports) |
 | Field setup screen UI (teacher request) | **Done 2026-11-30**: "How to set up" box, per-robot hints; match screen shows only match keys |
 | 6. Extra motors via servo ports | Later |

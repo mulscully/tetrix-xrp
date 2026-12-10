@@ -450,3 +450,21 @@ The student page has a new section, **Controls: servos on buttons**, so students
 **The robot update tool now keeps students' work.** It used to replace each robot's `tetrix_match.py`. It now keeps the robot's own file, and only installs the blank one when asked.
 
 **Still to try:** sending controls to a robot and driving with them, and a real continuous servo. Only Red XRP has the new robot code so far. Next for accessories: the XRP's Motor 3 and 4 ports, and later extra TETRIX motors.
+
+## Version numbers, aux motors and a code view
+
+**Version numbers.** The robot code, the student page and MPRobotics GameField now share one version number. It started at **0.9.0** on December 10; **1.0.0** will be the first classroom use. Each robot reports its version over Bluetooth, and the page and GameField say when a robot needs updating. Every version is tagged on GitHub, with a Release holding the Windows app as a download, and a plain-English **CHANGELOG** for teachers.
+
+**The GitHub page is filled in:** a description, the student page as its website, topics, and a new README front page with a quick start for teachers and students.
+
+**Version 0.10.0** (the same afternoon) added:
+
+- **Tabs** in the Controls section, **Servos** and **Aux motors**, so it stays short as parts are added. One controller picture and one Send button cover both. A button already in use asks before it gets a second job.
+- **Aux motors:** the XRP's Motor 3 and Motor 4 ports, with Run while held, Toggle run, or Stick sets speed, and hold-to-run **Try it** buttons. Motor 3 can't be used on V1 boards, whose pins carry the drive encoders.
+- **Safer stops:** every safety stop now also stops Motor 3/4 and continuous servos. That covers the end of autonomous, a lost laptop, a code crash, and the end of a match.
+- **Code view:** the robot's whole student file, read-only, with line numbers and colors. The page-written controls show in blue, with a preview of what a send would write. Editing there may come later.
+- **A version check before sending:** the page won't send controls to a robot too old to run them.
+
+**Sensors** (line sensor, range finder) are not decided yet. TETRIX robots can carry the same sensors as the XRP kit. The ideas so far: live readings on the page, controller rumble, "only if" safety conditions, and driver assists such as follow the line while a button is held.
+
+**Still to do:** update every robot to 0.10.0 (planned for the afternoon of December 10, all except the first-generation XRP), then try sending controls, a continuous servo and a real Motor 3/4.
