@@ -34,6 +34,20 @@ A classroom robotics system from MPRobotics (team 1168) at Malvern Preparatory S
 - Up to 4 servos on the XRP's servo ports (position or continuous), and small motors on its Motor 3 and Motor 4 ports (not Motor 3 on a V1 board). Servos and motors need the robot's battery switched on: the USB cable alone doesn't power them.
 - Xbox-style controllers (USB or Xbox Wireless Adapter).
 
+## Adapter boards
+
+TETRIX robots connect the XRP to an MDD10A motor driver and the TorqueNADO motor encoders through our own adapter board.
+
+![V2 board (left) and V1 board (right)](document/images/v1_v2_boards.jpg)
+
+- **V1** ("XRP Interface Board V0.9a", right): encoders on GP20-23, a cable from CN3 to the MDD10A. Choose **Board: V1** in Robot info. Motor 3 can't be used on these robots: its pins carry the encoders.
+- **V2** (left, arrived 2026-12-01): encoders on GP12-15 through a second header (U2); CN3 is a socket that plugs straight into the MDD10A. Extra connectors: CN4 (RGB OUT, for an LED strip that copies the status light), CN5 (GND, 3V3, IO20-23; these pins are shared with the XRP's Motor 3 port) and CN6 (GND, 3V3, IO44, IO45; 3.3 V only). Choose **Board: V2** in Robot info.
+- A stock XRP kit robot needs no adapter board: **Board: XRP**.
+
+The board is set per robot in **Robot info** (on the student page or in MPRobotics GameField) and saved on the robot. Details: [`reference/V2_board_layout_notes.md`](reference/V2_board_layout_notes.md); schematic: [`reference/XRP-AdapterV2.pdf`](reference/XRP-AdapterV2.pdf).
+
+**Ordering boards:** Gerber files and an ordering guide are coming in a `hardware/` folder.
+
 ## Repository
 
 | Folder | What's in it |
