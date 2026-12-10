@@ -58,6 +58,11 @@
   .warnbox { border:1px solid var(--warn); background:#fff8e6; color:#6b4a00; border-radius:8px; padding:8px 10px; margin-top:8px; font-size:14px; }
   .errbox { border:1px solid var(--bad); background:#fdecea; color:#7a1d14; border-radius:8px; padding:8px 10px; margin-top:8px; font-size:14px; }
   details { margin-top:12px; }
+  summary { cursor:pointer; font-weight:600; }
+  dialog { border:1px solid var(--line); border-radius:10px; padding:16px 18px; max-width:520px; color:var(--ink); background:var(--card); }
+  dialog::backdrop { background:rgba(0,0,0,.35); }
+  .form { display:grid; grid-template-columns:auto 1fr; gap:8px 10px; align-items:center; margin:10px 0; }
+  .form select, .form input[type=text] { width:100%; }
   #log { font:12px/1.4 ui-monospace, Consolas, monospace; background:var(--bg); border:1px solid var(--line); border-radius:8px;
          padding:8px; height:160px; overflow:auto; white-space:pre-wrap; margin-top:8px; }
   .hidden { display:none !important; }
@@ -89,6 +94,7 @@
       <div class="row">
         <button class="primary" id="btnConnect">Connect to a robot</button>
         <button id="btnBlink" disabled>Blink its light</button>
+        <button id="btnInfo" disabled title="Nickname, board and power: saved on the robot">Robot info...</button>
         <button id="btnBye" disabled>Disconnect</button>
       </div>
       <div style="margin-top:10px"><span class="robotname" id="robotName">No robot</span> <span class="mute" id="robotStatus"></span></div>
@@ -117,8 +123,9 @@
     </section>
   </div>
 
-  <section style="margin-top:12px">
-    <h2>Controller test</h2>
+  <details id="padTestBox" class="fold">
+    <summary>Controller test</summary>
+    <section style="margin-top:8px">
     <p class="mute" style="margin:0 0 8px">Press buttons and move the sticks. Each tile shows the name your robot code uses
       (<code>pad.a</code>, <code>pad.left_y</code>, ...). Sticks and triggers go from -1.0 to 1.0 (up and right are +).</p>
     <div class="padtest">
@@ -153,7 +160,38 @@
         <text x="33" y="9">LT</text><text x="117" y="9">RT</text>
       </svg>
     </div>
-  </section>
+    </section>
+  </details>
+
+  <dialog id="infoDlg">
+    <h2 id="infoTitle" style="font-size:17px">Robot info</h2>
+    <div class="mute">This is saved <b>on the robot</b> (its robot.json file), so it goes with the robot to any laptop or field.</div>
+    <div class="form">
+      <label for="fNick">Nickname</label><input type="text" id="fNick" maxlength="12" placeholder="up to 12 letters">
+      <label for="fBoard">Board</label>
+      <select id="fBoard">
+        <option value="V2">V2 adapter board (TETRIX motors)</option>
+        <option value="V1">V1 adapter board (TETRIX motors)</option>
+        <option value="XRP">No adapter board (stock XRP motors)</option>
+      </select>
+      <label for="fInput">Power input</label>
+      <select id="fInput">
+        <option value="AA">4 AA batteries (stock XRP battery pack)</option>
+        <option value="5V">5 V converter (from the 12 V TETRIX battery)</option>
+        <option value="9V">9 V converter (from the 12 V TETRIX battery)</option>
+      </select>
+      <label for="fPwr" class="conv">Normal XRP power</label>
+      <div class="row conv"><input type="number" id="fPwr" min="4" max="12" step="0.1" style="width:90px"> V
+        <button type="button" id="btnUseNow">Use the reading now</button></div>
+      <div></div><div class="mute conv">What the converter gives the XRP when the battery is good (for example 9.5 V from a 9 V converter,
+        5.3 V from a 5 V one). The gauge turns yellow 5% below this and red 8% below.</div>
+    </div>
+    <div id="boardNote" class="warnbox hidden">A new board takes effect after the robot restarts.</div>
+    <div class="row" style="justify-content:flex-end; margin-top:12px">
+      <button type="button" id="btnInfoCancel">Cancel</button>
+      <button type="button" class="primary" id="btnInfoSave">Save on the robot</button>
+    </div>
+  </dialog>
 
   <details>
     <summary>Help and details</summary>
@@ -470,6 +508,7 @@ function refresh() {
   $("btnConnect").textContent = link.device ? "Connect to another robot" : "Connect to a robot";
   $("btnConnect").disabled = match.on;
   $("btnBlink").disabled = !c || match.on;
+  $("btnInfo").disabled = !c || match.on;
   $("btnBye").disabled = !link.device || (!c && !link.wanted);
   for (const id of ["btnAuto", "btnDrive", "btnFull"]) $(id).disabled = !c || match.on;
   $("btnStop").disabled = !match.on;
@@ -576,6 +615,51 @@ async function checkBrowser() {
   } catch (e) {}
 }
 
+// ------------------------------------------------------------------ robot info (robot.json on the robot)
+const NICK_MAX = 12;
+let infoKind = null, infoSavedPwr = null;
+function fits(v, kind) { const n = NOMINAL[kind]; return !!(v && n && Math.abs(v - n) / n < 0.15); }
+function readingNow() { return link.batt && link.batt >= SWITCH_OFF_COUNTS ? link.batt * VOLTS_PER_COUNT : null; }
+function openInfo() {
+  if (!link.connected || match.on) return;
+  $("infoTitle").textContent = (link.infoState === "none" ? "Set up robot info - " : "Robot info - ") + link.name;
+  $("fNick").value = link.info.nick || "";
+  $("fBoard").value = link.info.board || link.board || "V2";
+  const pw = power();
+  $("fInput").value = (pw && pw.input) || (link.board === "XRP" ? "AA" : "9V");
+  infoSavedPwr = link.info.pwr || null;
+  infoKind = null;
+  infoChanged();
+  $("infoDlg").showModal();
+}
+function infoChanged() {
+  const kind = $("fInput").value, conv = kind in NOMINAL, now = readingNow();
+  document.querySelectorAll("#infoDlg .conv").forEach(el => el.classList.toggle("hidden", !conv));
+  if (conv && kind !== infoKind) {          // a normal level that fits this converter: saved, else now, else nominal
+    for (const v of [infoSavedPwr, now, NOMINAL[kind]]) if (fits(v, kind)) { $("fPwr").value = v.toFixed(2); break; }
+  }
+  infoKind = kind;
+  $("btnUseNow").textContent = now ? `Use the reading now (${now.toFixed(2)} V)` : "Use the reading now";
+  $("btnUseNow").disabled = !(conv && fits(now, kind));
+  $("boardNote").classList.toggle("hidden", !link.board || $("fBoard").value === link.board);
+}
+function saveInfo() {
+  if (!link.connected || match.on) { $("infoDlg").close(); return; }
+  // one short line per setting (each write must stay within 20 bytes): plain letters only, no commas
+  const nick = $("fNick").value.replace(/[^\x20-\x7E]/g, "").replace(/,/g, " ").replace(/\s+/g, " ").trim().slice(0, NICK_MAX);
+  const kind = $("fInput").value;
+  let pwr = parseFloat($("fPwr").value);
+  queue(`S,n,${nick}`);
+  queue(`S,b,${$("fBoard").value}`);
+  queue(`S,i,${kind}`);
+  queue(kind in NOMINAL && pwr >= 4 && pwr <= 12 ? `S,p,${pwr.toFixed(2)}` : "S,p,");
+  link.info = {}; link.infoState = "reading"; link.infoSince = performance.now();
+  queue("S,save");
+  log(`Saving robot info: ${nick || "(no nickname)"}, ${$("fBoard").value}, ${kind}`);
+  $("infoDlg").close();
+  refresh();
+}
+
 // ------------------------------------------------------------------ demo (?demo): a pretend robot
 let demo = null;
 function demoConnect() {
@@ -589,11 +673,18 @@ function demoConnect() {
   }, 1000);
   setStatus("Connected (demo)"); log("Demo robot connected"); sendLoop(); refresh();
 }
+function demoInfo() {
+  const i = demo.info;
+  heard(`I,b,${i.b}\nI,n,${i.n}\nI,i,${i.i}\n` + (i.p ? `I,p,${i.p}\n` : "") + (i.b !== "V2" ? `I,r,${i.b}\n` : "") + "I,e\n");
+}
 function demoBye() { if (demo) clearInterval(demo.timer); demo = null; }
 async function demoWrite(text) {
   await new Promise(r => setTimeout(r, 20));
   for (const line of text.split("\n").filter(Boolean)) {
-    if (!demo.sentInfo) { demo.sentInfo = true; setTimeout(() => heard("I,b,V2\nI,n,DemoBot\nI,i,9V\nI,p,9.50\nI,e\n"), 300); }
+    if (!demo.sentInfo) { demo.sentInfo = true; demo.info = {b: "V2", n: "DemoBot", i: "9V", p: "9.50"}; demo.edit = {};
+      setTimeout(demoInfo, 300); }
+    if (line.startsWith("S,") && line !== "S,save") { const [, k, v] = line.split(","); demo.edit[k] = v; continue; }
+    if (line === "S,save") { Object.assign(demo.info, demo.edit); demo.edit = {}; setTimeout(demoInfo, 300); continue; }
     if (line.startsWith("AUTO,")) demo.auto = parseInt(line.slice(5), 10);
     else if (line === "START") { demo.state = demo.auto > 0 ? "AUTO" : "TELEOP"; demo.autoStart = performance.now(); }
     else if (line === "RESET") demo.state = "WAITING";
@@ -606,12 +697,22 @@ async function demoWrite(text) {
 $("btnConnect").onclick = connect;
 $("btnBye").onclick = disconnect;
 $("btnBlink").onclick = () => queue("BLINK");
+$("btnInfo").onclick = openInfo;
+$("fInput").onchange = infoChanged;
+$("fBoard").onchange = infoChanged;
+$("btnUseNow").onclick = () => { const v = readingNow(); if (v) $("fPwr").value = v.toFixed(2); };
+$("btnInfoSave").onclick = saveInfo;
+$("btnInfoCancel").onclick = () => $("infoDlg").close();
+// the controller test stays open or closed as the student left it
+$("padTestBox").open = localStorage.getItem("padTestOpen") === "1";
+$("padTestBox").addEventListener("toggle", () => localStorage.setItem("padTestOpen", $("padTestBox").open ? "1" : "0"));
 $("btnAuto").onclick = () => startPractice("auto");
 $("btnDrive").onclick = () => startPractice("drive");
 $("btnFull").onclick = () => startPractice("match");
 $("btnStop").onclick = () => stopRobot();
 $("driveMode").onchange = () => { if (link.connected) queue(`MODE,${driveMode()}`); };
 addEventListener("keydown", e => {
+  if ($("infoDlg").open) return;
   if (e.key === " " && e.target.tagName !== "INPUT") { e.preventDefault(); stopRobot(); }
   if (e.key.startsWith("Arrow") && e.target.tagName !== "SELECT" && e.target.tagName !== "INPUT") { arrows.add(e.key); e.preventDefault(); }
 });
