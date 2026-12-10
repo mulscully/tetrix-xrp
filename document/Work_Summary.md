@@ -477,3 +477,11 @@ The student page has a new section, **Controls: servos on buttons**, so students
 - **Board files for others to order boards** will go in a `hardware/` folder: the Gerber zip a board maker needs, a parts list, the schematic, the bracket, and an ordering guide.
 
 **To do (teacher):** export the V2 Gerber files from EasyEDA (Fabrication > PCB Fabrication File (Gerber)), so the hardware folder can be built.
+
+## All five robots updated to 0.10.0
+
+On the afternoon of December 10, all five robots were updated by USB, one at a time, in about five minutes: Red XRP, Green XRP, Blue XRP, DemoBot 1 (V2 board) and DemoBot 2 (V1 board). Each one reported "TETRIX robot software 0.10.0" when it restarted. Every robot kept its own settings and its own student file, and its old files were backed up on the laptop first. The first-generation XRP was left alone, as agreed.
+
+DemoBot 2 has a V1 board, so it can't use Motor 3; Motor 4 works.
+
+**Still to do:** copy the new MPRobotics GameField to the other laptops (or download it from the 0.10.0 release on GitHub), then try sending controls by USB and driving with them, a continuous servo, and a real motor on Motor 3 or 4.
