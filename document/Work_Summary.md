@@ -404,3 +404,13 @@ Still to do:
 - [ ] Drive both robots on the floor; nickname and label them.
 - [ ] Copy the new pc_controller.py to the second laptop (both robots already have the Phase 4 files).
 - [ ] Phase 3: when the V2 board arrives, check its fit on the bracket, assemble it, and repeat the V2 wiring tests.
+
+## December 10: Macs, Chromebooks, GitHub and a new name
+
+**Students don't all use Windows.** Many have Macs and some have Chromebooks. The Windows program could be made to run on a Mac with real work, but Chromebooks can't run it at all. What works on all three is a **web app in Chrome**: Chrome can talk to Bluetooth devices, read game controllers and use USB cables. The XRP's own web coding tool already works this way, and the robots need no change. So the plan is now: the teacher's field program stays on Windows, and the **student program becomes a Chrome web app**. The first step is a small test page to try on a student Mac and a school Chromebook, to find out early whether school settings block Chrome's Bluetooth.
+
+**Security, decided for now.** No protection against using someone else's robot while we're still developing, because it would get in the way. Later, the rule will be that pairing a laptop with a robot needs a **USB cable** once; after that the laptop connects over Bluetooth by proving it holds the key they swapped. Programming a robot stays cable-only.
+
+**The project is on GitHub.** Everything (robot code, the Windows app's code, the laptop tools and these documents) is now stored at **github.com/mulscully/tetrix-xrp**, as a public project under the MIT licence, so other schools with XRPs could use it. Every change is recorded and can be undone. Builds, each laptop's settings, robot backups and any future PINs or keys are kept out. The student web page will be hosted from the same place with GitHub Pages, free.
+
+**A new name: MPRobotics GameField.** TETRIX is Pitsco's trademark. Saying a project *works with* TETRIX is fine, but using it as part of the program's own name is weaker, so the Windows app is now **MPRobotics GameField**. The README also says the project isn't affiliated with Pitsco or SparkFun. The app was rebuilt under the new name with its settings carried over.

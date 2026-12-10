@@ -16,7 +16,7 @@ A teacher at Malvern Prep runs TETRIX MAX robots (TorqueNADO 44260 motors with e
 
 Goal: autonomous and teleop written by students, driven from a laptop over **Bluetooth** (school Wi-Fi blocks robot access points). A game is planned for 3 robots at once. There are **2 TETRIX robots** (XRP-220ec, XRP-4a615) and **1 stock XRP kit robot** (XRP-313a5, added 2026-11-30); the teacher has 10 V1 adapter boards and a V2 board on order.
 
-## Where we are (2026-12-09)
+## Where we are (2026-12-10)
 
 | Phase | Status |
 | --- | --- |
@@ -37,6 +37,8 @@ Goal: autonomous and teleop written by students, driven from a laptop over **Blu
 | Robot info / robot.json (teacher request, 2026-12-09) | **Done on all 5 robots** (power input added 11:48-11:56): each robot carries its board, nickname, power input (AA / 5V / 9V converter) and normal power; same student file on every robot; info sent on connect; set or change from MPRobotics GameField (Robot info) |
 | Horizontal layout + nicknames before connecting (teacher requests, 2026-12-09 afternoon) | **Done**: field across the top, lists below (app only); every robot announces its nickname over Bluetooth (all 5 robots updated 13:07-13:16), so the Robots list shows nicknames on any laptop |
 | Practice mode (single-robot program, step 1 of 4) | **Built 2026-12-09**, demo-tested, self-test PASS; not yet run on a real robot. Next: security decision (student program with PINs + teacher field program), then Blockly editor, then blocks to the robot over USB |
+| GitHub + new app name (2026-12-10) | **Done**: public repository https://github.com/mulscully/tetrix-xrp (MIT licence, not-affiliated note); app renamed **MPRobotics GameField** and rebuilt (self-test PASS, settings carried over) |
+| Student web app for Windows/Mac/Chromebook (2026-12-10) | **Decided**: Chrome web app (Web Bluetooth). Next: a small test page on GitHub Pages, tried on a student Mac and a school Chromebook |
 | 1st-generation XRPs (Beta, RP2040) | Found 2026-12-09 (XRP-3862e, runs `Lab9M.py`). **Not changed (teacher's choice).** Robot code would need changes for it (no color light, 2 servo ports) |
 | Field setup screen UI (teacher request) | **Done 2026-11-30**: "How to set up" box, per-robot hints; match screen shows only match keys |
 | 6. Extra motors via servo ports | Later |
@@ -127,6 +129,11 @@ Follow `DEVELOPMENT_PLAN.md`:
 **GitHub (2026-12-10):** **public** repository **https://github.com/mulscully/tetrix-xrp** (branch `main`, MIT licence, README has a not-affiliated / trademark note). Commits use mulscully's GitHub noreply email (set in this repository only). `gh` is installed at `C:\Program Files\GitHub CLI\gh.exe` (not on PATH in old terminals) and signed in as mulscully (active) and losinski-lab; this repository pushes through gh's credentials. `.gitignore` keeps out app/dist (share builds as Release zips), laptop settings, backup/, the upscayl installer, the two chat transcripts in reference/, and any PIN/key files. Student web page: GitHub Pages from this public repository (not turned on yet). An earlier private copy, losinski-lab/tetrix-xrp, was made first and deleted on 2026-12-10.
 
 **App renamed (teacher, 2026-12-10): "TETRIX Field" -> "MPRobotics GameField"** (trademark caution: TETRIX is Pitsco's; using it inside a product name is weaker than using it to describe compatibility). Program `MPRobotics GameField.exe` in `app/dist/MPRobotics GameField/`, demo launcher `MPRobotics GameField (demo).bat`. Older notes and the Work Summary's history still say TETRIX Field; screenshots show the old title. The repository name `tetrix-xrp` stays (it describes compatibility).
+
+**Open as of 2026-12-10:**
+- **Next: the Chrome test page** (`web/`, published with GitHub Pages from the public repository): pick a robot in Chrome's list, show its info and power, drive with a game controller or arrow keys, Test autonomous, Stop. Try it on a student Mac and a school-managed Chromebook (Web Bluetooth may be blocked by school device management).
+- Old portable folder `app/dist/TETRIX Field` can be deleted once the teacher has opened `app/dist/MPRobotics GameField`; other laptops need the new folder.
+- Security: no protection during development (teacher's choice); later, **USB pairing**.
 
 **Open as of the end of 2026-12-09:**
 - Try the Power input choice from MPRobotics GameField's own Robot info window on a real robot (only done by a Bluetooth test script and in demo mode).
