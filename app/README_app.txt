@@ -24,4 +24,4 @@ FILES SAVED IN THIS FOLDER
  last_field_layout.json    the field as you left it (comes back next time)
  *.json from File > Save field layout as...   your saved layouts
 
-The Python programs (laptop\pc_controller.py, laptop\field_controller.py) still work as the backup.
+The older Python programs (pc_controller.py, field_controller.py) are kept on the teacher laptop as a backup.

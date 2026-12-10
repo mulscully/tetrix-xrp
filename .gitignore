@@ -34,3 +34,7 @@ reference/gemini-conversation.txt
 
 # Claude Code: personal settings
 .claude/settings.local.json
+
+# Old Python driver station and field program: kept on the teacher laptop only (2026-12-10)
+laptop/pc_controller.py
+laptop/field_controller.py
