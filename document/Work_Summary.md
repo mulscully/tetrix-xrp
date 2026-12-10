@@ -432,3 +432,21 @@ What a student can do on it:
 The page speaks exactly the same messages as the Windows program, so the robots needed no change. Every change to the page is published automatically from GitHub within about a minute.
 
 **Still to try:** saving robot info to a real robot, and opening the page on a **student Mac** and a **school-managed Chromebook**, where school settings might block Chrome's Bluetooth.
+
+## Servos on controller buttons
+
+The student page has a new section, **Controls: servos on buttons**, so students can make a servo answer the controller without writing code first.
+
+- **A card for each of the 4 servos:** a name, a start angle and limits, plus a **Try it** slider that moves the real servo over Bluetooth while the robot is stopped, so students can find their angles.
+- **A row for each button:** **Go to** an angle, **Toggle between** two angles, **Hold** (one angle while held, another when let go), or **Nudge** (moves a little while held). Clicking a button on the controller picture adds it, and the picture colors each button by its servo.
+- **Continuous servos:** a **Continuous** check box turns the card into speeds: a stop point, **Spin while held**, **Toggle spin**, or **Stick sets speed**.
+
+**The page writes real Python.** Following the teacher's decision, the controls are not hidden settings: the page writes them as short, readable Python at the end of `teleop()` in the robot's `tetrix_match.py`, for example `claw.toggle(40, 110)` or `intake.spin(80)`. Students can read it, change it, and add to it. **Read from robot** loads the controls back onto the page.
+
+**Sending needs the USB cable**, as agreed for programming. Before replacing anything, the page checks the new file for Python errors on the robot and keeps the old file as a backup. It also warns if a student has hand-edited the controls code, or if other code moves the same servo.
+
+**Tested:** the **Try it** slider moved a real servo on Red XRP. It first failed because the robot's power switch was off: the USB cable alone doesn't power the servo ports. The generated code was also tested against the robot library on the laptop.
+
+**The robot update tool now keeps students' work.** It used to replace each robot's `tetrix_match.py`. It now keeps the robot's own file, and only installs the blank one when asked.
+
+**Still to try:** sending controls to a robot and driving with them, and a real continuous servo. Only Red XRP has the new robot code so far. Next for accessories: the XRP's Motor 3 and 4 ports, and later extra TETRIX motors.
