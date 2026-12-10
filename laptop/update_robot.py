@@ -13,7 +13,7 @@ What it does, in order:
   1. Finds the XRP on USB and reads its Bluetooth name (XRP-xxxxx).
   2. Backs up its main.py and tetrix files to backup/robot-<name>-<date-time>/.
   3. Makes sure the robot has its own info file /robot.json (board, nickname, normal power).
-     An existing robot.json is kept as it is (change it in TETRIX Field: Robots > Robot info).
+     An existing robot.json is kept as it is (change it in MPRobotics GameField: Robots > Robot info).
      A new one is made from ROBOT_BOARDS, the nicknames in laptop/robots.json and SUPPLY_NORMAL.
   4. Copies robot/tetrix.py, robot/tetrix_engine.py and robot/tetrix_match.py. The student file
      no longer names the board: the robot reads it from robot.json.
@@ -213,7 +213,7 @@ def main():
             profile = json.load(fh)
         print("robot.json already on the robot (kept):", profile)
         if args.board and profile.get("board") != args.board:
-            print(f"   NOTE: --board {args.board} differs; change it in TETRIX Field (Robots > Robot info).")
+            print(f"   NOTE: --board {args.board} differs; change it in MPRobotics GameField (Robots > Robot info).")
     else:
         try:
             with open(NICKNAMES_FILE, encoding="utf-8") as fh:

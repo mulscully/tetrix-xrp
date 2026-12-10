@@ -174,7 +174,7 @@ Teacher requests (2026-11-30): in the field program each robot's status light sh
 - [x] XRP-220ec (2026-12-02): updated; the teacher's single RGB light on CN4 matches the board light (5V needs the robot's power switch on: it's the XRP's battery-made "Servo Power 5V"). It stayed dark at first; a direct 8-pixel test lit it, and since then it works. If it ever flickers or misses changes, the 3.3 V data is marginal for that 5 V LED: a diode (e.g. 1N4001) in its 5V wire or a 74AHCT125 fixes it
 - [ ] XRP-4a615 and XRP-313a5: `update_robot.py` when they get an extra light (harmless before that)
 
-## Windows app: TETRIX Field (started 2026-12-08)
+## Windows app: MPRobotics GameField (started 2026-12-08)
 
 Teacher request: the field program as a real Windows app (option chosen: Python + Qt/PySide6, reusing the proven Bluetooth code), portable (copy the folder), with the Python programs kept as the backup (no plans to delete them). A matching single-robot app comes later.
 
@@ -184,12 +184,12 @@ Design (teacher, 2026-12-08)
 - The **drive style is picked with the mouse** (per spot); the gamepad's X no longer changes it.
 - Keyboard drives with the arrow keys, only while the window is selected.
 
-Built 2026-12-08 (`app/`): `field_app.py` (Qt window, qasync event loop, bleak `allow_sta()`), `links.py` (RobotScanner, RobotLink = the field program's sender; DemoScanner/DemoLink), `xinput.py` (Xbox pads through Windows XInput: up to 4, no calibration, works when the window isn't selected, rumble; DemoPads), `protocol.py` (messages, shared with the robots' format). `--demo` = pretend robots and controllers. `--selftest` = quick packaged-app check. `build_portable.bat` -> `app/dist/TETRIX Field/` (114 MB, `TETRIX Field.exe`, README, a demo launcher). Settings and layouts are saved next to the exe; nicknames are imported from `laptop/robots.json` on first run.
+Built 2026-12-08 (`app/`): `field_app.py` (Qt window, qasync event loop, bleak `allow_sta()`), `links.py` (RobotScanner, RobotLink = the field program's sender; DemoScanner/DemoLink), `xinput.py` (Xbox pads through Windows XInput: up to 4, no calibration, works when the window isn't selected, rumble; DemoPads), `protocol.py` (messages, shared with the robots' format). `--demo` = pretend robots and controllers. `--selftest` = quick packaged-app check. `build_portable.bat` -> `app/dist/MPRobotics GameField/` (114 MB, `MPRobotics GameField.exe`, README, a demo launcher). Settings and layouts are saved next to the exe; nicknames are imported from `laptop/robots.json` on first run.
 - [x] Demo-mode tests (hidden window): any-order placing, swap, list -> taken spot, remove, controller swap + rumble, mouse drive mode sent to the robot, COLOR on place/move, full match (autonomous countdown, teleop with live pad values, centered values outside a match), drag refused during a match, layout save/clear/reload, autosave
 - [x] Portable build copied to another folder: self-test PASS (bleak, XInput, demo match)
 - [x] (2026-12-08, teacher request) Blink one robot: a Blink button in each spot box, Robots > Blink one robot..., double-click or right-click a robot card
 - [x] (2026-12-08, teacher request) Live controller picture on every controller card (`app/pad_widget.py`): buttons/bumpers/D-pad light up, triggers fill, stick dots move; Keyboard card shows arrow keys. Live only between matches (dimmed during a match). Tested with set inputs and in demo mode
-- [x] `build_portable.bat` now builds outside OneDrive (OneDrive locked files mid-build and broke one build) and keeps the *.json settings/layouts in `dist\TETRIX Field`
+- [x] `build_portable.bat` now builds outside OneDrive (OneDrive locked files mid-build and broke one build) and keeps the *.json settings/layouts in `dist\MPRobotics GameField`
 - [x] (2026-12-08, teacher request) Pause / Resume button under each Blink: the paused robot gets a centered, nothing-pressed controller (stays connected, shows PAUSED). Autonomous still runs the robot's own program; the pause holds from driver control on
 - [x] (2026-12-08, teacher request) New controller drawing (own outline style) and a new View > Controller test window: a panel per controller with value tiles named like the robot code (pad.a, pad.left_y...), two stick circles and a big picture that lights up
 - [ ] PS4 / other non-Xbox controllers: XInput only sees Xbox-style pads. Options: DS4Windows on the laptop, or add a DirectInput/SDL reader to the app

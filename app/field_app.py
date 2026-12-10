@@ -1,5 +1,5 @@
 """
-TETRIX Field - Windows app version of the field program (laptop/field_controller.py).
+MPRobotics GameField - Windows app version of the field program (laptop/field_controller.py).
 
     python field_app.py            the real field: robots over Bluetooth, Xbox pads (XInput)
     python field_app.py --demo     pretend robots and controllers, to try the app anywhere
@@ -29,7 +29,7 @@ from meters import RobotMeters
 from pad_widget import PadPicture, StickCircle
 from xinput import DemoPads, XInputPads
 
-APP_NAME = "TETRIX Field"
+APP_NAME = "MPRobotics GameField"
 MIME = "application/x-tetrix-item"           # "robot|XRP-220ec" or "controller|pad:0"
 KEYBOARD = "keyboard"
 

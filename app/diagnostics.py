@@ -236,7 +236,7 @@ class UsbCheckDialog(QDialog):
         if i.get("PROFILE"):
             row(OK, "Robot info", "robot.json: " + html.escape(i["PROFILE"]))
         elif "tetrix_match.py" in files:
-            row(WARN, "Robot info", "no robot.json yet: put the robot on the field in TETRIX Field and use "
+            row(WARN, "Robot info", "no robot.json yet: put the robot on the field in MPRobotics GameField and use "
                 "Robots &gt; Robot info, or run the updater")
         launch = html.escape(i.get("LAUNCH", "?"))
         if U.runs_tetrix(i):

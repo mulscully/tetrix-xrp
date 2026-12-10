@@ -233,7 +233,7 @@ class Field:
         if sdl_controller:
             sdl_controller.init()
         self.screen = pygame.display.set_mode((1000, 700))
-        pygame.display.set_caption("TETRIX Field - up to 3 robots")
+        pygame.display.set_caption("MPRobotics GameField - up to 3 robots")
         self.font = pygame.font.SysFont("consolas", 17)
         self.font_small = pygame.font.SysFont("consolas", 14)
         self.font_mid = pygame.font.SysFont("arial", 26, bold=True)

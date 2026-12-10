@@ -1,11 +1,11 @@
-TETRIX Field - runs a match for up to 3 robots from one laptop
+MPRobotics GameField - runs a match for up to 3 robots from one laptop
 MPRobotics 1168 - Malvern Preparatory School
 
-INSTALL: copy this whole folder anywhere (Desktop, USB stick, C:\Robotics). Double-click "TETRIX Field.exe".
+INSTALL: copy this whole folder anywhere (Desktop, USB stick, C:\Robotics). Double-click "MPRobotics GameField.exe".
 The first time, Windows may say "Windows protected your PC": click More info -> Run anyway.
 Turn Bluetooth on. Plug Xbox controllers in by USB (or an Xbox Wireless Adapter).
 
-TRY IT WITHOUT ROBOTS: double-click "TETRIX Field (demo).bat" (pretend robots and controllers).
+TRY IT WITHOUT ROBOTS: double-click "MPRobotics GameField (demo).bat" (pretend robots and controllers).
 
 SET UP A MATCH
  1. Switch the robots on. They appear in the Robots list.

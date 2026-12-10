@@ -1,6 +1,6 @@
 # TETRIX + XRP Robot: Laptop Bluetooth Control
 
-A classroom project: driving TETRIX MAX robots from a SparkFun XRP controller, with a laptop program (TETRIX Field) that runs matches over Bluetooth with Xbox controllers.
+A classroom project: driving TETRIX MAX robots from a SparkFun XRP controller, with a laptop program (MPRobotics GameField) that runs matches over Bluetooth with Xbox controllers.
 
 > **Not affiliated.** This is an independent school project. It is not made, endorsed or supported by Pitsco Education or SparkFun Electronics. TETRIX is a trademark of Pitsco, Inc.; XRP and SparkFun are trademarks of their respective owners. The names are used only to say which products this works with.
 
@@ -64,9 +64,9 @@ Details: `reference/V2_board_layout_notes.md`.
 7. Press **R** (or gamepad **BACK**) at any time to stop the match. The robot stops and goes back to READY; press SPACE for the next match.
 8. Press **N** to disconnect and pick a different robot. Press **ESC** or close the window to quit. The robot also stops within half a second if the laptop disconnects.
 
-## Windows app: TETRIX Field (new, 2026-12-08)
+## Windows app: MPRobotics GameField (new, 2026-12-08)
 
-A Windows version of the field program with drag and drop: `app/dist/TETRIX Field/TETRIX Field.exe` (copy that folder to any laptop; no Python needed). Drag robots and controllers onto Red, Blue and Green, pick each spot's drive style with the mouse, and use the menus for autonomous settings and saved field layouts. `TETRIX Field (demo).bat` in that folder opens it with pretend robots and controllers. Details: `app/README_app.txt`. Not yet tested with real robots and controllers; the Python field program below stays as the backup.
+A Windows version of the field program with drag and drop: `app/dist/MPRobotics GameField/MPRobotics GameField.exe` (copy that folder to any laptop; no Python needed). Drag robots and controllers onto Red, Blue and Green, pick each spot's drive style with the mouse, and use the menus for autonomous settings and saved field layouts. `MPRobotics GameField (demo).bat` in that folder opens it with pretend robots and controllers. Details: `app/README_app.txt`. Not yet tested with real robots and controllers; the Python field program below stays as the backup.
 
 ## Field program: up to 3 robots on one laptop
 
