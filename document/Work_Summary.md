@@ -468,3 +468,12 @@ The student page has a new section, **Controls: servos on buttons**, so students
 **Sensors** (line sensor, range finder) are not decided yet. TETRIX robots can carry the same sensors as the XRP kit. The ideas so far: live readings on the page, controller rumble, "only if" safety conditions, and driver assists such as follow the line while a button is held.
 
 **Still to do:** update every robot to 0.10.0 (planned for the afternoon of December 10, all except the first-generation XRP), then try sending controls, a continuous servo and a real Motor 3/4.
+
+## Tidying the GitHub page
+
+- **Only the current system is on GitHub.** The front page now covers the student page, the Windows app (MPRobotics GameField) and the robots, with a new Windows section: installing, demo mode, field and practice mode, the status light, and troubleshooting.
+- **The old Python programs** (the first driver station and field program) were removed from GitHub but **kept on the teacher's laptop** as a backup.
+- **The adapter board photo and V1/V2 notes stayed**, since they apply to the Windows version too. They're updated so the board is chosen in Robot info.
+- **Board files for others to order boards** will go in a `hardware/` folder: the Gerber zip a board maker needs, a parts list, the schematic, the bracket, and an ordering guide.
+
+**To do (teacher):** export the V2 Gerber files from EasyEDA (Fabrication > PCB Fabrication File (Gerber)), so the hardware folder can be built.
