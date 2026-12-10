@@ -143,7 +143,7 @@ Follow `DEVELOPMENT_PLAN.md`:
   - [ ] XRP-220ec (DemoBot 1, V2)
   - [ ] XRP-4a615 (DemoBot 2, V1)
   - [ ] XRP-313a5 (Green XRP, stock; MicroPython 1.25)
-  - [ ] XRP-46d22 (Red XRP, stock): has the servo library from this morning, needs 0.10.0
+  - [x] XRP-46d22 (Red XRP, stock): updated to 0.10.0 on 2026-12-10 at 15:01 (backup robot-XRP-46d22-2026-12-10-1501); its tetrix_match.py kept
   - [ ] XRP-e53b8 (Blue XRP, stock)
   - **NOT XRP-3862e** (1st-gen XRP, teacher: "do not update it").
   - Also copy the new `app/dist/MPRobotics GameField` folder (0.9.0) to the other laptops.
