@@ -38,9 +38,23 @@
   .bars { display:inline-flex; gap:2px; align-items:flex-end; height:16px; vertical-align:middle; }
   .bars span { width:5px; background:var(--line); border-radius:1px; }
   .bars span.on { background:var(--ok); }
-  #sticks { display:flex; gap:18px; margin-top:8px; }
-  .stick { width:70px; height:70px; border-radius:50%; border:2px solid var(--line); position:relative; }
-  .stick span { position:absolute; width:16px; height:16px; border-radius:50%; background:var(--accent); left:27px; top:27px; }
+  .tiles { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px; }
+  .tiles.axes { grid-template-columns:repeat(6, minmax(0,1fr)); margin-top:6px; }
+  .tile { border-left:4px solid #c7cdd3; background:#f3f4f6; padding:3px 6px; border-radius:3px; min-width:0; }
+  .tile .n { font-size:11px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile .v { font-size:15px; font-weight:600; }
+  .tile.on { border-left-color:#ff9f1a; background:#fff1dc; }
+  .padtest { display:grid; grid-template-columns: 1fr auto; gap:14px; align-items:start; }
+  @media (max-width:760px) { .padtest { grid-template-columns:1fr; } }
+  .circles { display:flex; gap:22px; margin-top:10px; }
+  .circles figure { margin:0; text-align:center; font-size:12px; color:var(--mute); }
+  .bigstick { width:120px; height:120px; border-radius:50%; border:2px solid var(--line); position:relative; background:
+              linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat, linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat; }
+  .bigstick span { position:absolute; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:var(--accent); left:50%; top:50%; }
+  #padsvg .part { fill:#e4e7eb; stroke:#8a929c; stroke-width:1.2; }
+  #padsvg .part.on { fill:#ff9f1a; stroke:#b86500; }
+  #padsvg .body { fill:#fafbfc; stroke:#8a929c; stroke-width:1.5; }
+  #padsvg text { font:bold 9px system-ui, sans-serif; fill:#4a5260; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
   .warnbox { border:1px solid var(--warn); background:#fff8e6; color:#6b4a00; border-radius:8px; padding:8px 10px; margin-top:8px; font-size:14px; }
   .errbox { border:1px solid var(--bad); background:#fdecea; color:#7a1d14; border-radius:8px; padding:8px 10px; margin-top:8px; font-size:14px; }
   details { margin-top:12px; }
@@ -99,10 +113,47 @@
           <option value="3">3 Tank: left stick = left wheels, right = right</option>
         </select>
       </div>
-      <div id="sticks"><div class="stick"><span id="lstick"></span></div><div class="stick"><span id="rstick"></span></div>
-        <div class="mute" id="padButtons" style="align-self:center"></div></div>
+      <p class="mute" style="margin:8px 0 0">The controller only drives the robot during Drive and Full match. The test below works any time.</p>
     </section>
   </div>
+
+  <section style="margin-top:12px">
+    <h2>Controller test</h2>
+    <p class="mute" style="margin:0 0 8px">Press buttons and move the sticks. Each tile shows the name your robot code uses
+      (<code>pad.a</code>, <code>pad.left_y</code>, ...). Sticks and triggers go from -1.0 to 1.0 (up and right are +).</p>
+    <div class="padtest">
+      <div>
+        <div class="tiles" id="btnTiles"></div>
+        <div class="tiles axes" id="axisTiles"></div>
+        <div class="circles">
+          <figure><div class="bigstick"><span id="lstick"></span></div>left stick</figure>
+          <figure><div class="bigstick"><span id="rstick"></span></div>right stick</figure>
+        </div>
+      </div>
+      <svg id="padsvg" width="300" height="200" viewBox="0 0 150 100" aria-label="Controller picture">
+        <rect class="part" id="pic_left_trigger" x="22" y="4" width="22" height="9" rx="3"/>
+        <rect class="part" id="pic_right_trigger" x="106" y="4" width="22" height="9" rx="3"/>
+        <rect class="part" id="pic_left_bumper" x="18" y="15" width="30" height="6" rx="3"/>
+        <rect class="part" id="pic_right_bumper" x="102" y="15" width="30" height="6" rx="3"/>
+        <path class="body" d="M30 24 Q75 16 120 24 Q138 28 144 60 Q150 92 130 94 Q118 95 108 78 Q96 66 75 66 Q54 66 42 78 Q32 95 20 94 Q0 92 6 60 Q12 28 30 24 Z"/>
+        <circle class="part" id="pic_left_well" cx="38" cy="44" r="12"/>
+        <circle class="part" id="pic_left_stick" cx="38" cy="44" r="7.5"/>
+        <circle class="part" id="pic_right_well" cx="96" cy="66" r="12"/>
+        <circle class="part" id="pic_right_stick" cx="96" cy="66" r="7.5"/>
+        <rect class="part" id="pic_dpad_up" x="50" y="53" width="7" height="8" rx="1.5"/>
+        <rect class="part" id="pic_dpad_down" x="50" y="68" width="7" height="8" rx="1.5"/>
+        <rect class="part" id="pic_dpad_left" x="42" y="61" width="8" height="7" rx="1.5"/>
+        <rect class="part" id="pic_dpad_right" x="57" y="61" width="8" height="7" rx="1.5"/>
+        <rect class="part" id="pic_back" x="60" y="38" width="9" height="5" rx="2.5"/>
+        <rect class="part" id="pic_start" x="81" y="38" width="9" height="5" rx="2.5"/>
+        <circle class="part" id="pic_y" cx="113" cy="34" r="5"/><text x="113" y="34">Y</text>
+        <circle class="part" id="pic_x" cx="104" cy="43" r="5"/><text x="104" y="43">X</text>
+        <circle class="part" id="pic_b" cx="122" cy="43" r="5"/><text x="122" y="43">B</text>
+        <circle class="part" id="pic_a" cx="113" cy="52" r="5"/><text x="113" y="52">A</text>
+        <text x="33" y="9">LT</text><text x="117" y="9">RT</text>
+      </svg>
+    </div>
+  </section>
 
   <details>
     <summary>Help and details</summary>
@@ -470,11 +521,35 @@ function refresh() {
     }
   } else banner("READY", match.endMsg || `Test autonomous (${$("autoSecs").value} s), Drive, or a Full match`, "ready");
 
-  // controller picture
-  const p = link.pad, dot = (el, x, y) => { el.style.left = `${27 + x * 26}px`; el.style.top = `${27 - y * 26}px`; };
+  showPadTest(link.pad);
+}
+
+// ------------------------------------------------------------------ controller test (like the Windows app's)
+const tiles = {};
+function buildPadTest() {
+  for (const [list, box] of [[BUTTONS, "btnTiles"], [AXES, "axisTiles"]]) {
+    for (const name of list) {
+      const t = document.createElement("div");
+      t.className = "tile";
+      t.innerHTML = `<div class="n">pad.${name}</div><div class="v"></div>`;
+      $(box).appendChild(t);
+      tiles[name] = t;
+    }
+  }
+}
+function showPadTest(p) {
+  for (const name of BUTTONS) { tiles[name].classList.toggle("on", !!p[name]); tiles[name].lastChild.textContent = p[name] ? "True" : "False"; }
+  for (const name of AXES) { tiles[name].classList.toggle("on", !!p[name]); tiles[name].lastChild.textContent = p[name].toFixed(2); }
+  const dot = (el, x, y) => { el.style.left = `${50 + x * 45}%`; el.style.top = `${50 - y * 45}%`; };
   dot($("lstick"), p.left_x, p.left_y); dot($("rstick"), p.right_x, p.right_y);
-  $("padButtons").textContent = BUTTONS.filter(b => p[b]).join(" ") +
-    (p.left_trigger ? ` LT ${p.left_trigger.toFixed(1)}` : "") + (p.right_trigger ? ` RT ${p.right_trigger.toFixed(1)}` : "");
+  for (const name of BUTTONS) { const el = $("pic_" + name); if (el) el.classList.toggle("on", !!p[name]); }
+  for (const [name, el] of [["left_trigger", $("pic_left_trigger")], ["right_trigger", $("pic_right_trigger")]]) el.classList.toggle("on", p[name] > 0);
+  // the stick tops move with the sticks, and light up when moved
+  for (const [side, cx, cy] of [["left", 38, 44], ["right", 96, 66]]) {
+    const el = $(`pic_${side}_stick`), x = p[side + "_x"], y = p[side + "_y"];
+    el.setAttribute("cx", cx + x * 5); el.setAttribute("cy", cy - y * 5);
+    el.classList.toggle("on", !!(x || y || p[side + "_stick"]));
+  }
 }
 
 function showBtProblem(e) {
@@ -546,6 +621,7 @@ document.querySelectorAll("button").forEach(b => b.addEventListener("click", () 
 addEventListener("blur", () => arrows.clear());
 addEventListener("pagehide", () => { if (link.connected && !DEMO) { try { link.device.gatt.disconnect(); } catch (e) {} } });
 window.gamefield = { padLine, emptyPad, link, match };   // for testing from the console
+buildPadTest();
 checkBrowser();
 setInterval(tick, 50);
 refresh();
