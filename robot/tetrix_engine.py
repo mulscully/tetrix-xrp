@@ -65,7 +65,7 @@ NICK_MAX = 12
 
 # The project's version (also in VERSION, the web page and MPRobotics GameField). The robot
 # reports it (I,v,...) so a laptop can tell a robot with older software.
-VERSION = "0.9.0"
+VERSION = "0.10.0"
 SEND_GAP_MS = 250       # at least this long between two lines sent to the laptop
 
 
@@ -584,6 +584,18 @@ class Match:
         except (ValueError, IndexError):
             pass
 
+    def try_motor(self, line):
+        # M,<3|4>,<-100..100> runs Motor 3/4 now (the web page's Try it buttons, while
+        # waiting). The page repeats it while the button is held; if it stops coming for
+        # half a second the motor stops by itself.
+        parts = line.split(",")
+        try:
+            n, pct = int(parts[1]), int(float(parts[2]))
+            self.bot.motor(n).run(pct)
+            self.try_until = time.ticks_add(time.ticks_ms(), 500) if pct else None
+        except (ValueError, IndexError):
+            pass
+
     def send_state(self, text):
         # The robot sends with Bluetooth indications, one at a time; a second
         # line sent right after the first is often lost. So after a crash,
@@ -618,6 +630,8 @@ class Match:
             for line in lines:
                 if line == "START":
                     self.error = None
+                    self.try_until = None
+                    self.bot.stop_all()
                     return
                 if line.startswith("AUTO,"):
                     # Autonomous length for the next match, set on the laptop
@@ -633,10 +647,15 @@ class Match:
                     self.light.identify()
                 elif line.startswith("T,"):
                     self.try_servo(line)          # "Try it" from the web page's Controls window
+                elif line.startswith("M,"):
+                    self.try_motor(line)
                 elif line == "I?" or line.startswith("S,"):
                     self.handle_info(line)        # robot info (robot.json)
                 elif line == "BYE":
                     self.link.drop()  # laptop is leaving: hang up so others can see the robot
+            if getattr(self, "try_until", None) and time.ticks_diff(now, self.try_until) > 0:
+                self.try_until = None
+                self.bot.stop_all()               # Try it buttons let go (or the page went quiet)
             self.tick("WAITING")
             if time.ticks_diff(now, last_status) > 1000:
                 self.send_state("STATE,WAITING")
@@ -684,16 +703,16 @@ class Match:
         except Exception as e:
             _report_error("autonomous", e)
             self.error = "AUTO"
-        bot.stop()
+        bot.stop_all()
 
         # Wait out the rest of the autonomous period (robot stays still)
         while self.auto_ms_left() > 0 and not self.check_during_auto():
-            bot.stop()
+            bot.stop_all()
             time.sleep(0.05)
 
         bot.abort_check = None
         bot.clear_deadline()
-        bot.stop()
+        bot.stop_all()
         self.link.read_lines()  # throw away anything the laptop sent during autonomous
         if self.reset:
             print("Match stopped by the laptop during autonomous.")
@@ -727,14 +746,14 @@ class Match:
                     except (ValueError, IndexError):
                         pass  # ignore a garbled command
                 elif line == "STOP":
-                    bot.stop()
+                    bot.stop_all()
                 elif line == "RESET":
                     print("Match stopped by the laptop.")
                     return
                 elif line == "BLINK":
                     self.light.identify()
                 elif line == "BYE":
-                    bot.stop()
+                    bot.stop_all()
                     link.drop()
             if fresh_data:
                 last_cmd = time.ticks_ms()
@@ -742,7 +761,7 @@ class Match:
             # Safety watchdog: no laptop or no recent gamepad data -> stop
             alive = link.is_connected() and time.ticks_diff(time.ticks_ms(), last_cmd) <= WATCHDOG_MS
             if not alive:
-                bot.stop()
+                bot.stop_all()
                 pad.clear()
             elif fresh_data and self.error is None:
                 try:
@@ -751,7 +770,7 @@ class Match:
                     _report_error("teleop", e)
                     self.error = "TELEOP"   # teleop stays off until the next match
                     self.err_turn = True
-                    bot.stop()
+                    bot.stop_all()
                     self.send_state("STATE,TELEOP")
             self.tick("TELEOP")  # status light, and lets the laptop reconnect
 
@@ -771,10 +790,10 @@ class Match:
                 first_match = False
                 if self.run_autonomous():
                     self.run_teleop()
-                self.bot.stop()
+                self.bot.stop_all()
                 self.bot.release_servos()   # match over: let the servos go limp
         finally:
-            self.bot.stop()
+            self.bot.stop_all()
             self.bot.release_servos()
             self.light.off()
             print("Program ended - motors stopped.")

@@ -7,7 +7,7 @@
 <style>
   :root { --bg:#f3f4f6; --card:#fff; --ink:#1d2330; --mute:#667085; --line:#d9dde3; --ok:#1f8a4c; --warn:#b7791f;
           --bad:#c0392b; --accent:#1f5fae; --ready:#1e4a8c; --auto:#c76b15; --tele:#1f7a43; --off:#555b66;
-          --s1:#7b5cd6; --s2:#e07b1f; --s3:#1f9e9a; --s4:#c4407c; }
+          --s1:#7b5cd6; --s2:#e07b1f; --s3:#1f9e9a; --s4:#c4407c; --m3:#4f8a1c; --m4:#8a6a12; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width:980px; margin:0 auto; padding:14px 14px 40px; }
@@ -68,6 +68,15 @@
   .srow input[type=number], .brow input[type=number] { width:64px; padding:4px 6px; }
   .brow select { padding:4px 6px; font-size:13px; }
   .tryslider { width:120px; }
+  .tabs { display:flex; gap:4px; border-bottom:2px solid var(--line); margin:0 0 10px; }
+  .tab { border:1px solid var(--line); border-bottom:none; border-radius:8px 8px 0 0; background:var(--bg); padding:6px 14px; font-size:14px; margin-bottom:-2px; }
+  .tab.on { background:var(--card); border-color:var(--accent); border-bottom:2px solid var(--card); font-weight:600; color:var(--accent); }
+  #codeView { font:12px/1.5 ui-monospace, Consolas, monospace; background:#fbfbfd; border:1px solid var(--line); border-radius:8px;
+              padding:6px 0; overflow:auto; max-height:520px; margin-top:8px; white-space:pre; }
+  #codeView .cl { padding:0 10px 0 0; }
+  #codeView .cl.ctl { background:#eef4ff; }
+  #codeView .ln { display:inline-block; width:3.2em; padding-right:10px; text-align:right; color:#9aa1ab; user-select:none; }
+  .py-c { color:#6a737d; } .py-s { color:#1f7a43; } .py-k { color:#1f5fae; font-weight:600; }
   .contlbl { display:flex; align-items:center; gap:4px; font-size:13px; color:var(--mute); margin-left:auto; cursor:pointer; }
   .addbtn { font-size:13px; padding:4px 10px; margin-top:6px; }
   .xbtn { padding:2px 9px; font-size:15px; }
@@ -147,11 +156,12 @@
   </div>
 
   <details id="ctrlBox" class="fold" open>
-    <summary>Controls: servos on buttons</summary>
+    <summary>Controls: servos and motors on buttons</summary>
     <section style="margin-top:8px">
-      <p class="mute" style="margin:0 0 8px">Pick what each button does to each servo. This page writes the Python for it into
+      <div id="ctrlTabs" class="tabs"></div>
+      <p class="mute" style="margin:0 0 8px">Pick what each button does to each servo or motor. This page writes the Python for it into
         <code>teleop()</code> in the robot's <code>tetrix_match.py</code> and sends it over the <b>USB cable</b>. You can read it,
-        change it, or add to it in the XRP website. Click a servo card, then click a button on the picture to add it.</p>
+        change it, or add to it in the XRP website. Click a card, then click a button on the picture to add it.</p>
       <div class="ctrlgrid">
         <div>
           <svg id="ctrlsvg" width="300" height="200" viewBox="0 0 150 100" aria-label="Controller: click a button to add it to the highlighted servo">
@@ -184,6 +194,20 @@
       </div>
       <div class="mute" style="margin-top:10px">The Python it puts at the end of <code>teleop()</code>:</div>
       <pre id="ctrlCode"></pre>
+    </section>
+  </details>
+
+  <details id="codeBox" class="fold">
+    <summary>Code view: tetrix_match.py</summary>
+    <section style="margin-top:8px">
+      <p class="mute" style="margin:0 0 8px">The robot's whole student file, as it is on the robot (read-only). The
+        <span style="background:#eef4ff;padding:0 4px">blue</span> lines are the CONTROLS this page writes. To change the rest, use the XRP website.</p>
+      <div class="row">
+        <button id="btnReadCode" title="Read tetrix_match.py from the robot (USB cable)">Read from robot (USB)</button>
+        <label class="mute" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="codeMerge"> Show it with this page's controls</label>
+      </div>
+      <div id="codeInfo" class="mute" style="margin-top:6px"></div>
+      <div id="codeView"></div>
     </section>
   </details>
 
@@ -474,8 +498,8 @@ function heard(text) {
   }
 }
 
-const VERSION = "0.9.0";        // the project's version (also VERSION, robot/tetrix_engine.py, app/protocol.py)
-const ROBOT_NEEDS = "0.9.0";    // robots older than this get a "please update" note
+const VERSION = "0.10.0";        // the project's version (also VERSION, robot/tetrix_engine.py, app/protocol.py)
+const ROBOT_NEEDS = "0.10.0";    // robots older than this get a "please update" note
 document.querySelectorAll(".verSlot").forEach(e => e.textContent = VERSION);
 function verNum(v) { return String(v || "0").split(".").map(x => parseInt(x, 10) || 0); }
 function olderThan(a, b) { const x = verNum(a), y = verNum(b);
@@ -614,7 +638,7 @@ function refresh() {
   } else if (c && link.infoState === "none") warn = "This robot has no robot info yet (the teacher can set its nickname).";
   else if (c && link.info.restart) warn = "Restart the robot to use its saved board setting.";
   else if (c && infoDone && olderThan(link.info.ver, ROBOT_NEEDS))
-    warn = `This robot has older software (${link.info.ver || "before 0.9.0"}). It still drives, but servo controls need ${ROBOT_NEEDS}. Ask your teacher to update it.`;
+    warn = `This robot has older software (${link.info.ver || "before 0.9.0"}). It still drives, but servo and motor controls need ${ROBOT_NEEDS}. Ask your teacher to update it.`;
   $("robotWarn").textContent = warn; $("robotWarn").classList.toggle("hidden", !warn);
   const err = link.error ? `The robot's ${link.error === "AUTO" ? "autonomous" : "driver control"} code crashed. ` +
                            "Open the XRP website to see the error, fix it, and try again." : "";

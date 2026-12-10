@@ -45,7 +45,7 @@ class Servo:
         self._pwm.duty_ns(0)          # off until angle() is called
         self._angle = None
         self._lo, self._hi = 0, 180
-        self._stop, self._speed, self._stick = 90, 0, False
+        self._stop, self._speed, self._stick, self._cont = 90, 0, False, False
 
     def angle(self, degrees):
         # Move to `degrees` (0 to 180, kept inside limits()) and hold there.
@@ -93,6 +93,7 @@ class Servo:
     # --- continuous servos ---
     def continuous(self, stop=90):
         # This servo spins: `stop` is the setting where it stands still (about 90).
+        self._cont = True
         self._stop = max(0, min(180, stop))
         self._lo, self._hi = 0, 180
 
@@ -121,6 +122,52 @@ class Servo:
         elif self._stick:
             self.stop()
             self._stick = False
+
+
+class AuxMotor:
+    # A small motor on the XRP's Motor 3 or Motor 4 port (an arm, an intake, a lift).
+    #   motor.run(60)          run at 60% one way (-60 = the other way)
+    #   motor.stop()           stop (it brakes)
+    #   motor.toggle_run(60)   start at 60%, or stop if it is running
+    #   motor.run_with(pad.right_y, 100)  a stick or trigger sets the speed (stops when let go)
+    #   motor.position()       how far it has turned, in turns (motors with an encoder)
+    def __init__(self, port):
+        from XRPLib.encoded_motor import EncodedMotor
+        self._m = EncodedMotor.get_default_encoded_motor(index=port)
+        try:
+            self._m.set_zero_effort_behavior(True)   # brake when stopped: an arm holds better
+        except Exception:
+            pass
+        self._speed, self._stick = 0, False
+        self._m.set_effort(0)
+
+    def run(self, percent):
+        percent = max(-100, min(100, percent))
+        self._speed = percent
+        self._m.set_effort(percent / 100)
+
+    def stop(self):
+        self.run(0)
+
+    def toggle_run(self, percent):
+        if self._speed:
+            self.stop()
+        else:
+            self.run(percent)
+
+    def run_with(self, value, top=100):
+        if abs(value) > 0.08:
+            self.run(value * top)
+            self._stick = True
+        elif self._stick:
+            self.stop()
+            self._stick = False
+
+    def position(self):
+        try:
+            return self._m.get_position()
+        except Exception:
+            return 0
 
 
 class TetrixBot:
@@ -195,8 +242,10 @@ class TetrixBot:
         self.left_ticks = 0
         self.right_ticks = 0
 
-        # Servos on the XRP's servo ports, created the first time they are used
+        # Servos on the XRP's servo ports, and motors on its Motor 3/4 ports,
+        # created the first time they are used
         self._servos = {}
+        self._aux = {}
 
         if self.is_xrp:
             # --- 3+4. STOCK XRP: motors and encoders through XRPLib ---
@@ -389,6 +438,28 @@ class TetrixBot:
         if port not in self._servos:
             self._servos[port] = Servo(port)
         return self._servos[port]
+
+    def motor(self, port):
+        # The small motor on the XRP's Motor 3 or Motor 4 port.
+        #   bot.motor(3).run(60)    bot.motor(3).stop()
+        if port not in (3, 4):
+            raise ValueError("Motor port must be 3 or 4, not %r (1 and 2 drive the robot)" % (port,))
+        if port == 3 and self.board == "V1":
+            raise ValueError("Motor 3 can't be used on a V1 board: its pins carry the drive encoders. Use Motor 4.")
+        if port not in self._aux:
+            self._aux[port] = AuxMotor(port)
+        return self._aux[port]
+
+    def stop_all(self):
+        # Stop everything that moves: the drive motors, Motor 3/4, and continuous servos.
+        # (Position servos keep holding where they are.) The match engine uses this for
+        # its safety stops; bot.stop() stops only the drive motors.
+        self.stop()
+        for m in self._aux.values():
+            m.stop()
+        for s in self._servos.values():
+            if s._cont:
+                s.stop()
 
     def release_servos(self):
         # Let every servo go limp (the match engine does this when a match ends).

@@ -91,6 +91,11 @@ def autonomous(bot):
 #    bot.servo(1).off()            stop holding (the servo goes limp)
 #    CONTINUOUS servos (they spin): bot.servo(2).continuous(90) once, then
 #    bot.servo(2).spin(80)  /  .stop()  /  .toggle_spin(60)  /  .spin_with(pad.right_y, 100)
+#  MOTOR 3 / MOTOR 4 (the XRP's extra motor ports; not Motor 3 on a V1 board)
+#    bot.motor(3).run(60)          run at 60% (-60 = the other way)
+#    bot.motor(3).stop()           stop (it brakes)
+#    bot.motor(3).toggle_run(60)   start at 60%, or stop if it is running
+#    bot.motor(3).run_with(pad.right_y, 100)   a stick sets the speed
 #    pad.was_released("b")         True once when B is let go
 #    pad.was_pressed("right_trigger")  triggers work too (pressed = half way)
 #    The web page's Controls window can write this code for you: it goes

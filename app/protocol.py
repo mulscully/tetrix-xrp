@@ -76,8 +76,8 @@ QUIET_WARN_SECONDS = 2.5                    # no answer this long: 1 bar
 QUIET_LOST_SECONDS = 4.0                    # no answer this long: 0 bars (LOST)
 
 # Robot info (robot.json on the robot), right after connecting, one line at a time:
-VERSION = "0.9.0"             # the project's version (also VERSION, robot/tetrix_engine.py, web/index.html)
-ROBOT_NEEDS = "0.9.0"         # robots older than this get a "please update" note
+VERSION = "0.10.0"             # the project's version (also VERSION, robot/tetrix_engine.py, web/index.html)
+ROBOT_NEEDS = "0.10.0"         # robots older than this get a "please update" note
 
 
 def version_tuple(v):

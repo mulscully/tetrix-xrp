@@ -1,6 +1,6 @@
 # MPRobotics GameField: TETRIX robots on the SparkFun XRP
 
-**Version 0.9.0** · [What changed](CHANGELOG.md) · MIT licence
+**Version 0.10.0** · [What changed](CHANGELOG.md) · MIT licence
 
 A classroom robotics system from MPRobotics (team 1168) at Malvern Preparatory School. TETRIX MAX robots (and stock XRP kit robots) run on a SparkFun XRP controller and are driven over Bluetooth with Xbox-style controllers.
 
@@ -10,7 +10,7 @@ A classroom robotics system from MPRobotics (team 1168) at Malvern Preparatory S
 
 | Part | Who uses it | Where |
 |---|---|---|
-| **Student web page** | Students, on Windows, Mac or Chromebook | **https://mulscully.github.io/tetrix-xrp/** in Chrome or Edge. Nothing to install. One robot: practice matches, robot info, controller test, and servo controls sent by USB cable. |
+| **Student web page** | Students, on Windows, Mac or Chromebook | **https://mulscully.github.io/tetrix-xrp/** in Chrome or Edge. Nothing to install. One robot: practice matches, robot info, controller test, servo and Motor 3/4 controls sent by USB cable, and a code view. |
 | **MPRobotics GameField** | Teachers, on Windows | The `MPRobotics GameField` folder from the [latest release](https://github.com/mulscully/tetrix-xrp/releases/latest), or built from `app/`. Runs a match for up to 3 robots, or practice with one. |
 | **Robot code** | Every robot | `robot/`: the library (`tetrix.py`), the match engine (`tetrix_engine.py`) and the student file (`tetrix_match.py`). |
 
@@ -31,7 +31,7 @@ A classroom robotics system from MPRobotics (team 1168) at Malvern Preparatory S
 
 - SparkFun XRP Controller (RP2350), MicroPython 1.28 or newer, XRPLib.
 - TETRIX MAX motors through an MDD10A driver and our adapter board (V1 or V2), or a stock XRP kit robot.
-- Up to 4 servos on the XRP's servo ports (position or continuous). Servos and motors need the robot's battery switched on: the USB cable alone doesn't power them.
+- Up to 4 servos on the XRP's servo ports (position or continuous), and small motors on its Motor 3 and Motor 4 ports (not Motor 3 on a V1 board). Servos and motors need the robot's battery switched on: the USB cable alone doesn't power them.
 - Xbox-style controllers (USB or Xbox Wireless Adapter).
 
 ## Repository

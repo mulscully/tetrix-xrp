@@ -29,6 +29,17 @@ const CTRL_KINDS = {
   nudge:  { label: "Nudge",          v1: "degrees/step", v2: null },
 };
 const SERVO_COLORS = ["", "var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
+const MOTOR_COLORS = { 3: "var(--m3)", 4: "var(--m4)" };
+const MOTOR_KINDS = {     // Motor 3/4: the setting is a speed, -100 to 100 %
+  spin:  { label: "Run while held",   v1: "speed %" },
+  tspin: { label: "Toggle run",       v1: "speed %" },
+  stick: { label: "Stick sets speed", v1: "top speed %" },
+};
+// Every part the controls can work, as {key, type, n, c (its settings), color, title}
+function allParts() {
+  return [1, 2, 3, 4].map(n => ({ key: "s" + n, type: "servo", n, c: ctrl.servos[n], color: SERVO_COLORS[n], title: `Servo ${n}` }))
+    .concat([3, 4].map(n => ({ key: "m" + n, type: "motor", n, c: ctrl.motors[n], color: MOTOR_COLORS[n], title: `Motor ${n}` })));
+}
 const MARK_START = "# ==== CONTROLS: made by MPRobotics GameField. Sending controls again replaces everything down to END CONTROLS. ====";
 const MARK_DATA = "# controls-data: ";
 const MARK_END = "# ==== END CONTROLS";
@@ -37,11 +48,13 @@ const PY_WORDS = new Set(("False None True and as assert async await break class
   "from global if import in is lambda nonlocal not or pass raise return try while with yield bot pad print time servo").split(" "));
 
 let ctrl = emptySetup();
-let ctrlActive = 1;           // the servo a click on the controller picture adds to
+let ctrlActive = "s1";       // the part a click on the controller picture adds to
+let ctrlTab = "servo";       // which tab is showing: "servo" or "motor"
 
 function emptySetup() {
   const s = { servos: {} };
   for (let n = 1; n <= 4; n++) s.servos[n] = { name: "", cont: false, stop: 90, start: "", min: 0, max: 180, binds: [] };
+  s.motors = { 3: { name: "", binds: [] }, 4: { name: "", binds: [] } };
   return s;
 }
 function storeKey() { return "gamefield.controls." + (link.name || "any"); }
@@ -61,22 +74,29 @@ function normalize(data) {          // from storage or the robot file: fill in a
         input: b.input, kind: b.kind, v1: num(b.v1, 90), v2: b.v2 === undefined || b.v2 === "" ? "" : num(b.v2, 0) })),
     });
   }
+  for (const n of [3, 4]) {
+    const c = (data && data.motors && data.motors[n]) || {};
+    s.motors[n] = { name: String(c.name || "").slice(0, 12),
+      binds: (c.binds || []).filter(b => MOTOR_KINDS[b.kind] && (b.kind === "stick" ? AXIS_LABEL[b.input] : CTRL_LABEL[b.input]))
+                            .map(b => ({ input: b.input, kind: b.kind, v1: num(b.v1, 50), v2: "" })) };
+  }
   return s;
 }
 function num(v, d) { const x = parseFloat(v); return isNaN(x) ? d : Math.round(x * 10) / 10; }
 function clampAngle(v) { return Math.max(0, Math.min(180, num(v, 90))); }
 
 // ------------------------------------------------------------------ the Python it makes
-function varNames() {
+function varNames() {        // keys "s1".."s4", "m3", "m4" -> Python names
   const used = new Set(), names = {};
-  for (let n = 1; n <= 4; n++) {
-    let v = ctrl.servos[n].name.toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
-    if (!/^[a-z_]/.test(v) || PY_WORDS.has(v)) v = v ? "servo_" + v : "servo" + n;
-    if (used.has(v)) v = v + n;
-    used.add(v); names[n] = v;
+  for (const p of allParts()) {
+    let v = p.c.name.toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
+    if (!/^[a-z_]/.test(v) || PY_WORDS.has(v)) v = v ? p.type + "_" + v : p.type + p.n;
+    if (used.has(v)) v = v + "_" + p.key;
+    used.add(v); names[p.key] = v;
   }
   return names;
 }
+function usedMotors() { return [3, 4].filter(n => ctrl.motors[n].binds.length); }
 function usedServos() { return [1, 2, 3, 4].filter(n => ctrl.servos[n].binds.length || ctrl.servos[n].cont || ctrl.servos[n].start !== ""); }
 function speed(v) { return Math.max(-100, Math.min(100, Math.round(num(v, 50)))); }
 
@@ -85,9 +105,9 @@ function pyCondHeld(input) { return input.endsWith("_trigger") ? `pad.${input} >
 
 function makeBlock() {           // lines without indentation, markers included
   const names = varNames(), body = [];
-  const data = { servos: {} };
+  const data = { servos: {}, motors: {} };
   for (const n of usedServos()) {
-    const c = ctrl.servos[n], v = names[n];
+    const c = ctrl.servos[n], v = names["s" + n];
     data.servos[n] = c;
     body.push(`${v} = bot.servo(${n})` + padTo(`${v} = bot.servo(${n})`) + `# Servo ${n}` + (c.name ? `: ${c.name}` : "") + (c.cont ? " (continuous)" : ""));
     if (c.cont) {
@@ -130,7 +150,25 @@ function makeBlock() {           // lines without indentation, markers included
       }
     }
   }
-  if (!body.length) body.push("pass" + padTo("pass") + "# no servo controls set up yet");
+  for (const n of usedMotors()) {
+    const c = ctrl.motors[n], v = names["m" + n];
+    data.motors[n] = c;
+    body.push(`${v} = bot.motor(${n})` + padTo(`${v} = bot.motor(${n})`) + `# Motor ${n}` + (c.name ? `: ${c.name}` : ""));
+    for (const b of c.binds) {
+      const sp = speed(b.v1);
+      if (b.kind === "spin") {
+        const what = CTRL_LABEL[b.input];
+        body.push(`if ${pyCondPressed(b.input)}:` + padTo(`if ${pyCondPressed(b.input)}:`) + `# ${what} held: run at ${sp}%`, `    ${v}.run(${sp})`,
+                  `if pad.was_released("${b.input}"):` + padTo(`if pad.was_released("${b.input}"):`) + `# ${what} let go: stop`, `    ${v}.stop()`);
+      } else if (b.kind === "tspin") {
+        body.push(`if ${pyCondPressed(b.input)}:` + padTo(`if ${pyCondPressed(b.input)}:`) + `# ${CTRL_LABEL[b.input]}: start at ${sp}%, or stop`, `    ${v}.toggle_run(${sp})`);
+      } else if (b.kind === "stick") {
+        const code = `${v}.run_with(pad.${b.input}, ${sp})`;
+        body.push(code + padTo(code) + `# ${AXIS_LABEL[b.input]}: speed, up to ${sp}%`);
+      }
+    }
+  }
+  if (!body.length) body.push("pass" + padTo("pass") + "# no controls set up yet");
   const lines = [MARK_START, MARK_DATA + JSON.stringify(data), ...body];
   return [...lines, `${MARK_END} (check ${checksum(lines)}) ====`];
 }
@@ -178,7 +216,8 @@ function teleopRange(lines) {
   return [d + 1, end];
 }
 function servoConflicts(fileText) {
-  const lines = fileText.split(/\r?\n/), r = teleopRange(lines), used = new Set(usedServos().map(String));
+  const lines = fileText.split(/\r?\n/), r = teleopRange(lines);
+  const used = new Set(usedServos().map(n => "servo" + n).concat(usedMotors().map(n => "motor" + n)));
   if (!r) return { example: -1, others: [] };
   let inBlock = false, example = -1;
   const others = [];
@@ -187,11 +226,11 @@ function servoConflicts(fileText) {
     if (t.startsWith("# ==== CONTROLS:")) inBlock = true;
     if (!inBlock && t === EXAMPLE_LINES[0] && EXAMPLE_LINES.every((x, k) => (lines[i + k] || "").trim() === x)) { example = i; i += 5; continue; }
     if (!inBlock && !t.startsWith("#")) {
-      for (const m of t.matchAll(/bot\.servo\(\s*(\d)\s*\)/g)) if (used.has(m[1])) others.push(`line ${i + 1}: ${t}`);
+      for (const m of t.matchAll(/bot\.(servo|motor)\(\s*(\d)\s*\)/g)) if (used.has(m[1] + m[2])) others.push(`line ${i + 1}: ${t}`);
     }
     if (t.startsWith(MARK_END)) inBlock = false;
   }
-  return { example: used.has("1") ? example : -1, others };
+  return { example: used.has("servo1") ? example : -1, others };
 }
 function commentOutExample(fileText, at) {
   const nl = fileText.includes("\r\n") ? "\r\n" : "\n", lines = fileText.split(/\r?\n/);
@@ -304,7 +343,7 @@ function usbStatus(text, kind) {
 }
 
 async function sendControls() {
-  if (!usedServos().length && !confirm("No servo controls are set up. Send an empty controls section anyway?")) return;
+  if (!usedServos().length && !usedMotors().length && !confirm("No controls are set up. Send an empty controls section anyway?")) return;
   const usb = new RobotUSB();
   try {
     usbStatus("Pick the robot's USB port in Chrome's list...");
@@ -312,6 +351,12 @@ async function sendControls() {
     usbStatus("Stopping the robot's program...");
     await usb.stopProgram();
     await usb.enterRaw();
+    const ver = await robotSoftware(usb);
+    const need = usedMotors().length ? "0.10.0" : usedServos().length ? "0.9.0" : null;
+    if (need && olderThan(ver, need)) {
+      throw new Error(`This robot has older software (${ver || "before 0.9.0"}). ${usedMotors().length ? "Motor 3/4 controls" : "Servo controls"} ` +
+                      `need ${need} or newer. Ask your teacher to update the robot, then send again. Nothing was changed.`);
+    }
     usbStatus("Reading tetrix_match.py from the robot...");
     let text;
     try { text = await usb.readFile(ROBOT_FILE); }
@@ -344,6 +389,7 @@ async function sendControls() {
                   "os.rename('/tetrix_match.py','/tetrix_match_backup.py')\nos.rename('/tetrix_match.new','/tetrix_match.py')");
     usbStatus("Restarting the robot...");
     await usb.restart();
+    rememberFile(result.text);
     usbStatus(`Sent. The controls are in teleop() in tetrix_match.py${result.added ? " (added at the end of teleop())" : ""}. ` +
               "The old file is saved on the robot as tetrix_match_backup.py. Keep the robot still while it restarts.", "ok");
   } catch (e) {
@@ -353,6 +399,13 @@ async function sendControls() {
   } finally {
     await usb.close();
   }
+}
+
+async function robotSoftware(usb) {      // the version in the robot's tetrix_engine.py ("" if older than 0.9.0)
+  const out = await usb.run("v=''\ntry:\n f=open('/tetrix_engine.py')\n for i in range(150):\n  l=f.readline()\n  if not l: break\n" +
+                            "  if l.startswith('VERSION = '):\n   v=l.split('\"')[1]\n   break\n f.close()\nexcept OSError:\n pass\nprint('VER='+v)");
+  const m = out.match(/VER=([0-9.]*)/);
+  return m ? m[1] : "";
 }
 
 async function readControls() {
@@ -366,6 +419,7 @@ async function readControls() {
     const text = await usb.readFile(ROBOT_FILE);
     const data = readBlockData(text);
     await usb.restart();
+    rememberFile(text);
     if (!data) { usbStatus("This robot's tetrix_match.py has no controls from this page yet.", "ok"); return; }
     ctrl = data; saveLocal(); buildControls();
     usbStatus("Read the controls from the robot.", "ok");
@@ -392,12 +446,20 @@ function el(tag, attrs = {}, ...kids) {
 function changed() { saveLocal(); showCode(); paintPicture(); }
 
 function buildControls() {
+  const tabs = $("ctrlTabs");
+  tabs.textContent = "";
+  for (const [t, label] of [["servo", "Servos"], ["motor", "Aux motors"]]) {
+    const count = t === "servo" ? usedServos().length : usedMotors().length;
+    tabs.append(el("button", { type: "button", class: "tab" + (ctrlTab === t ? " on" : ""), onclick: () => {
+      if (ctrlTab === t) return;
+      ctrlTab = t; ctrlActive = t === "servo" ? "s1" : "m3"; buildControls(); } }, label + (count ? ` · ${count} in use` : "")));
+  }
   const box = $("servoCards");
   box.textContent = "";
-  for (let n = 1; n <= 4; n++) {
+  if (ctrlTab === "servo") for (let n = 1; n <= 4; n++) {
     const c = ctrl.servos[n];
-    const card = el("div", { class: "scard" + (n === ctrlActive ? " active" : ""), style: `border-left-color:${SERVO_COLORS[n]}`,
-                             onclick: () => { if (ctrlActive !== n) { ctrlActive = n; buildControls(); } } });
+    const card = el("div", { class: "scard" + ("s" + n === ctrlActive ? " active" : ""), style: `border-left-color:${SERVO_COLORS[n]}`,
+                             "data-key": "s" + n, onclick: () => pickCard("s" + n) });
     const name = el("input", { type: "text", maxlength: "12", placeholder: "name, e.g. claw", value: c.name,
                                oninput: e => { c.name = e.target.value.replace(/[^\x20-\x7E]/g, ""); changed(); } });
     const contBox = el("input", { type: "checkbox", onchange: e => {
@@ -430,14 +492,46 @@ function buildControls() {
         "Limits", numIn(c.min, v => c.min = clampAngle(v)), "to", numIn(c.max, v => c.max = clampAngle(v)),
         el("span", { style: "flex:1" }), "Try it", slider, tryOut));
     }
-    c.binds.forEach((b, i) => card.append(c.cont ? contRow(c, b, i) : bindRow(c, b, i)));
+    c.binds.forEach((b, i) => card.append(c.cont ? contRow(c, b, i, CONT_KINDS) : bindRow(c, b, i)));
     card.append(el("button", { type: "button", class: "addbtn", onclick: () => {
-      const free = CTRL_INPUTS.find(([k]) => !c.binds.some(x => x.input === k));
+      const free = CTRL_INPUTS.find(([k]) => !inputUsers(k).length);
       c.binds.push(c.cont ? { input: free ? free[0] : "a", kind: "spin", v1: 50, v2: "" }
                           : { input: free ? free[0] : "a", kind: "goto", v1: 90, v2: "" }); changed(); buildControls(); } }, "+ Add a button"));
     box.append(card);
   }
-  showCode(); paintPicture();
+  else for (const n of [3, 4]) box.append(motorCard(n));
+  showCode(); paintPicture(); showFile();
+}
+
+function pickCard(key) {                 // highlight a card without rebuilding (keeps typing and dragging working)
+  ctrlActive = key;
+  document.querySelectorAll("#servoCards .scard").forEach(c => c.classList.toggle("active", c.dataset.key === key));
+}
+
+function motorCard(n) {
+  const c = ctrl.motors[n], key = "m" + n;
+  const card = el("div", { class: "scard" + (key === ctrlActive ? " active" : ""), style: `border-left-color:${MOTOR_COLORS[n]}`,
+                           "data-key": key, onclick: () => pickCard(key) });
+  const name = el("input", { type: "text", maxlength: "12", placeholder: "name, e.g. lift", value: c.name,
+                             oninput: e => { c.name = e.target.value.replace(/[^\x20-\x7E]/g, ""); changed(); } });
+  card.append(el("div", { class: "shead" }, el("span", { class: "sdot", style: `background:${MOTOR_COLORS[n]}` }),
+                 el("b", {}, `Motor ${n}`), name));
+  // Try it: hold a button to run the motor (Bluetooth, robot stopped)
+  const tryBtn = (pct, text) => {
+    const b = el("button", { type: "button", class: "addbtn", style: "margin-top:0" }, text);
+    const go = e => { e.preventDefault(); tryMotor(n, pct); }, stop = () => tryMotor(n, 0);
+    b.addEventListener("pointerdown", go); b.addEventListener("pointerup", stop); b.addEventListener("pointerleave", stop);
+    return b;
+  };
+  card.append(el("div", { class: "srow" }, `The XRP's Motor ${n} port.`, el("span", { style: "flex:1" }),
+                 "Try it (hold):", tryBtn(-40, "◀ back"), tryBtn(40, "forward ▶")));
+  if (n === 3 && link.board === "V1")
+    card.append(el("div", { class: "warnbox" }, "This robot has a V1 board: Motor 3's pins carry its drive encoders, so Motor 3 can't be used. Use Motor 4."));
+  c.binds.forEach((b, i) => card.append(contRow(c, b, i, MOTOR_KINDS)));
+  card.append(el("button", { type: "button", class: "addbtn", onclick: () => {
+    const free = CTRL_INPUTS.find(([k]) => !inputUsers(k).length);
+    c.binds.push({ input: free ? free[0] : "a", kind: "spin", v1: 60, v2: "" }); changed(); buildControls(); } }, "+ Add a button"));
+  return card;
 }
 
 function bindRow(c, b, i) {
@@ -460,7 +554,7 @@ function bindRow(c, b, i) {
   return el("div", { class: "brow" }, ...parts);
 }
 
-function contRow(c, b, i) {
+function contRow(c, b, i, KINDS) {
   const list = b.kind === "stick" ? CTRL_AXES : CTRL_INPUTS;
   const inSel = el("select", { onchange: e => { b.input = e.target.value; changed(); } },
     ...list.map(([k, l]) => { const o = el("option", { value: k }, l); if (k === b.input) o.selected = true; return o; }));
@@ -470,10 +564,10 @@ function contRow(c, b, i) {
       if (was === "stick" && b.kind !== "stick" && !CTRL_LABEL[b.input]) b.input = "a";
       if (b.kind === "stick") b.v1 = 100;
       changed(); buildControls(); } },
-    ...Object.entries(CONT_KINDS).map(([k, v]) => { const o = el("option", { value: k }, v.label); if (k === b.kind) o.selected = true; return o; }));
-  const v1 = el("input", { type: "number", value: b.v1, min: "-100", max: "100", title: CONT_KINDS[b.kind].v1,
+    ...Object.entries(KINDS).map(([k, v]) => { const o = el("option", { value: k }, v.label); if (k === b.kind) o.selected = true; return o; }));
+  const v1 = el("input", { type: "number", value: b.v1, min: "-100", max: "100", title: KINDS[b.kind].v1,
                            oninput: e => { b.v1 = speed(e.target.value); changed(); } });
-  const parts = [inSel, kSel, el("span", { class: "mute" }, CONT_KINDS[b.kind].v1), v1];
+  const parts = [inSel, kSel, el("span", { class: "mute" }, KINDS[b.kind].v1), v1];
   if (b.kind === "stick" && b.input.endsWith("_y")) parts.push(el("span", { class: "mute" }, "(this stick may also drive)"));
   if (b.kind !== "stick") parts.push(el("span", { class: "mute" }, "(-100 = other way)"));
   parts.push(el("button", { type: "button", class: "xbtn", title: "Remove", onclick: () => { c.binds.splice(i, 1); changed(); buildControls(); } }, "×"));
@@ -492,28 +586,42 @@ function tryServo(n, angle) {
   }, 200);
 }
 
+let tryMotorTimer = null;
+function tryMotor(n, pct) {             // repeated while held; the robot stops the motor if it stops coming
+  clearInterval(tryMotorTimer); tryMotorTimer = null;
+  if (!link.connected) { usbStatus("Connect to the robot (Bluetooth) to try a motor."); return; }
+  if (match.on) return;
+  queue(`M,${n},${pct}`);
+  if (pct) tryMotorTimer = setInterval(() => { if (link.connected && !match.on) queue(`M,${n},${pct}`); }, 250);
+}
+
 function showCode() { $("ctrlCode").textContent = makeBlock().map(l => "    " + l).join("\n"); }
 
 const PIC_PARTS = {   // input -> svg element id in the controls picture
   a: "cp_a", b: "cp_b", x: "cp_x", y: "cp_y", left_bumper: "cp_lb", right_bumper: "cp_rb", left_trigger: "cp_lt", right_trigger: "cp_rt",
   dpad_up: "cp_du", dpad_down: "cp_dd", dpad_left: "cp_dl", dpad_right: "cp_dr", left_stick: "cp_ls", right_stick: "cp_rs",
 };
+function inputUsers(input) {            // the parts (servos and motors) that use this button or stick
+  return allParts().filter(p => p.c.binds.some(b => b.input === input ||
+    (b.kind === "stick" && input === "left_stick" && b.input.startsWith("left_") && !b.input.endsWith("trigger")) ||
+    (b.kind === "stick" && input === "right_stick" && b.input.startsWith("right_") && !b.input.endsWith("trigger"))));
+}
 function paintPicture() {
   for (const [input, id] of Object.entries(PIC_PARTS)) {
     const part = $(id); if (!part) continue;
-    const users = [1, 2, 3, 4].filter(n => ctrl.servos[n].binds.some(b => b.input === input ||
-      (b.kind === "stick" && input === "left_stick" && b.input.startsWith("left_") && !b.input.endsWith("trigger")) ||
-      (b.kind === "stick" && input === "right_stick" && b.input.startsWith("right_") && !b.input.endsWith("trigger"))));
-    part.style.fill = users.length ? SERVO_COLORS[users[0]] : "";
-    part.style.stroke = users.length > 1 ? SERVO_COLORS[users[1]] : "";
+    const users = inputUsers(input);
+    part.style.fill = users.length ? users[0].color : "";
+    part.style.stroke = users.length > 1 ? users[1].color : "";
     part.style.strokeWidth = users.length > 1 ? "3" : "";
     part.querySelector("title").textContent = CTRL_LABEL[input] +
-      (users.length ? ": " + users.map(n => `Servo ${n}` + (ctrl.servos[n].name ? ` (${ctrl.servos[n].name})` : "")).join(", ") : " (not used)");
+      (users.length ? ": " + users.map(p => p.title + (p.c.name ? ` (${p.c.name})` : "")).join(", ") : " (not used)");
   }
 }
-function pictureClick(input) {           // add this button to the highlighted servo
-  const c = ctrl.servos[ctrlActive];
-  c.binds.push(c.cont ? { input, kind: "spin", v1: 50, v2: "" } : { input, kind: "goto", v1: 90, v2: "" });
+function pictureClick(input) {           // add this button to the highlighted servo or motor
+  const p = allParts().find(x => x.key === ctrlActive);
+  const users = inputUsers(input).filter(x => x.key !== p.key);
+  if (users.length && !confirm(`${CTRL_LABEL[input]} is already used by ${users.map(x => x.title).join(", ")}. Use it for ${p.title} too?`)) return;
+  p.c.binds.push(p.type === "motor" ? { input, kind: "spin", v1: 60, v2: "" } : p.c.cont ? { input, kind: "spin", v1: 50, v2: "" } : { input, kind: "goto", v1: 90, v2: "" });
   changed(); buildControls();
 }
 function pictureLive() {                  // pressed buttons get an outline while the controller is used
@@ -535,13 +643,60 @@ function initControls() {
   $("btnSendCtrl").onclick = sendControls;
   $("btnReadCtrl").onclick = readControls;
   $("btnCopyCtrl").onclick = () => { navigator.clipboard.writeText($("ctrlCode").textContent).then(() => usbStatus("Code copied.", "ok")); };
-  $("btnClearCtrl").onclick = () => { if (confirm("Clear all servo controls on this page? (The robot keeps its code until you send.)")) { ctrl = emptySetup(); changed(); buildControls(); } };
-  if (!navigator.serial) { $("btnSendCtrl").disabled = $("btnReadCtrl").disabled = true;
+  $("btnReadCode").onclick = readControls;
+  $("codeMerge").onchange = showFile;
+  $("btnClearCtrl").onclick = () => { if (confirm("Clear all servo and motor controls on this page? (The robot keeps its code until you send.)")) { ctrl = emptySetup(); changed(); buildControls(); } };
+  if (!navigator.serial) { $("btnSendCtrl").disabled = $("btnReadCtrl").disabled = $("btnReadCode").disabled = true;
     usbStatus("Sending needs Chrome or Edge on a computer (USB serial).", "bad"); }
   buildControls();
   setInterval(pictureLive, 100);
   let lastName = link.name;                // each robot has its own controls on this computer
   setInterval(() => { if (link.name !== lastName) { lastName = link.name; ctrl = emptySetup(); loadLocal(); buildControls(); } }, 1000);
 }
-window.gamefieldControls = { makeBlock, putBlock, readBlockData, checksum, servoConflicts, commentOutExample, get setup() { return ctrl; }, set setup(v) { ctrl = normalize(v); buildControls(); } };
+// ------------------------------------------------------------------ code view: the whole student file, read-only
+let robotFile = null;                    // {text, robot, at} from the last USB read or send
+function rememberFile(text) { robotFile = { text, robot: link.name || "the robot", at: new Date() }; showFile(); }
+const PY_KEYWORDS = new Set("False None True and as assert break class continue def del elif else except finally for from global if import in is lambda not or pass raise return try while with yield".split(" "));
+function pyLine(line) {                  // one line of Python -> colored spans (comments, strings, keywords)
+  const out = []; let i = 0, plain = "";
+  const flush = () => { if (plain) { out.push(document.createTextNode(plain)); plain = ""; } };
+  while (i < line.length) {
+    const ch = line[i];
+    if (ch === "#") { flush(); out.push(el("span", { class: "py-c" }, line.slice(i))); break; }
+    if (ch === '"' || ch === "'") {
+      let j = i + 1; while (j < line.length && line[j] !== ch) { if (line[j] === "\\") j++; j++; }
+      flush(); out.push(el("span", { class: "py-s" }, line.slice(i, j + 1))); i = j + 1; continue;
+    }
+    if (/[A-Za-z_]/.test(ch)) {
+      let j = i; while (j < line.length && /\w/.test(line[j])) j++;
+      const w = line.slice(i, j);
+      if (PY_KEYWORDS.has(w)) { flush(); out.push(el("span", { class: "py-k" }, w)); } else plain += w;
+      i = j; continue;
+    }
+    plain += ch; i++;
+  }
+  flush();
+  return out;
+}
+function showFile() {
+  const view = $("codeView"), info = $("codeInfo");
+  if (!view) return;
+  view.textContent = "";
+  if (!robotFile) { info.textContent = "Plug the robot in with its USB cable and click Read from robot."; return; }
+  let text = robotFile.text, note = `${robotFile.robot}, read ${robotFile.at.toLocaleTimeString()}`;
+  if ($("codeMerge").checked) {
+    try { text = putBlock(robotFile.text, makeBlock()).text; note += ", with this page's controls (not sent yet)"; }
+    catch (e) { note += ". " + e.message; }
+  }
+  info.textContent = note;
+  let inBlock = false;
+  text.split(/\r?\n/).forEach((line, i) => {
+    const t = line.trim();
+    if (t.startsWith("# ==== CONTROLS:")) inBlock = true;
+    view.append(el("div", { class: "cl" + (inBlock ? " ctl" : "") }, el("span", { class: "ln" }, String(i + 1)), el("span", {}, ...pyLine(line))));
+    if (t.startsWith(MARK_END)) inBlock = false;
+  });
+}
+
+window.gamefieldControls = { rememberFile, allParts,  makeBlock, putBlock, readBlockData, checksum, servoConflicts, commentOutExample, get setup() { return ctrl; }, set setup(v) { ctrl = normalize(v); buildControls(); } };
 initControls();

@@ -5,6 +5,18 @@ FIX = bug fixes only, MINOR = new features, MAJOR = every robot must be updated 
 The robot code, the student web page and MPRobotics GameField share one version number.
 Each robot reports its version over Bluetooth; the web page and GameField show it and say when a robot needs updating.
 
+## 0.10.0 (2026-12-10): aux motors, tabs and code view
+
+**Student web page**
+- The Controls section has tabs: **Servos** and **Aux motors**. One controller picture and one Send button for both; a button already used by another part asks before it is used again.
+- **Aux motors:** the XRP's Motor 3 and Motor 4 ports. Run while held, toggle run, or a stick sets the speed. **Try it** buttons run the motor while held.
+- **Code view:** the robot's whole `tetrix_match.py`, read-only, with line numbers and colors. The CONTROLS lines show in blue, and "Show it with this page's controls" previews the file before sending.
+- Before sending, the page checks the robot's software version and stops if the robot is too old for the controls.
+
+**Robots**
+- `bot.motor(3)` / `bot.motor(4)`: `run`, `stop`, `toggle_run`, `run_with`, `position`. Motor 3 is refused on V1 boards (its pins carry the drive encoders).
+- Safety stops (end of autonomous, lost laptop, code crash, end of match) now also stop Motor 3/4 and continuous servos.
+
 ## 0.9.0 (2026-12-10): first numbered version
 
 Everything built so far, from the first Bluetooth test in November 2026:
