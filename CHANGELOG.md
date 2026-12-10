@@ -1,0 +1,32 @@
+# Changelog
+
+What changed in each version, for teachers. Version numbers are MAJOR.MINOR.FIX:
+FIX = bug fixes only, MINOR = new features, MAJOR = every robot must be updated or students' code changes.
+The robot code, the student web page and MPRobotics GameField share one version number.
+Each robot reports its version over Bluetooth; the web page and GameField show it and say when a robot needs updating.
+
+## 0.9.0 (2026-12-10): first numbered version
+
+Everything built so far, from the first Bluetooth test in November 2026:
+
+**Robots (TETRIX MAX on an XRP controller, and stock XRP kit robots)**
+- One student file, `tetrix_match.py`, with `autonomous(bot)` and `teleop(bot, pad)`; a match engine handles timing, Bluetooth and safety stops.
+- Adapter boards V1 and V2, and stock XRP robots, chosen per robot in its `robot.json`.
+- Status light (orange, team colors on the field, blue identify blink), battery/power report, robot info (nickname, board, power input).
+- Servos: `angle`, `toggle`, `nudge`, `limits`, `start`, and continuous servos with `spin`, `stop`, `toggle_spin`, `spin_with`.
+- Controller: `pad.was_pressed` and `pad.was_released` for buttons and triggers.
+- The robot reports its software version.
+
+**MPRobotics GameField (Windows field program)**
+- Up to 3 robots on the Red, Blue and Green spots, drag and drop, one shared match clock.
+- Practice mode for one robot: Test autonomous, Drive, Full match.
+- Robot info editor, controller test, USB robot check, autonomous settings, saved layouts.
+
+**Student web page** (https://mulscully.github.io/tetrix-xrp/, Chrome or Edge on Windows, Mac, Chromebook)
+- Connect to one robot over Bluetooth: Test autonomous, Drive, Full match, Stop.
+- Robot info editor and controller test.
+- Controls: servos on buttons (position or continuous), written as Python into `teleop()` and sent by USB cable.
+- Warns when a robot has older software.
+
+**Laptop tools**
+- `laptop/update_robot.py` updates a robot over USB; it now keeps the robot's own `tetrix_match.py` (add `--new-student-file` to replace it).

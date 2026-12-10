@@ -355,6 +355,13 @@ class RobotInfoDialog(QDialog):
                        "any laptop or field.")
         intro.setWordWrap(True)
         lay.addWidget(intro)
+        ver = link.info.get("ver")
+        if not ver or P.version_tuple(ver) < P.version_tuple(P.ROBOT_NEEDS):
+            vtext = (f"Robot software: {ver or 'older than 0.9.0'}. Please update this robot "
+                     f"(laptop\\update_robot.py) to {P.VERSION}.")
+        else:
+            vtext = f"Robot software: {ver}"
+        lay.addWidget(QLabel(vtext))
         grid = QGridLayout()
         grid.addWidget(QLabel("Nickname:"), 0, 0)
         self.nick = QLineEdit(link.info.get("nick") or window.settings["names"].get(link.name, ""))
@@ -574,7 +581,7 @@ class FieldWindow(QMainWindow):
     def __init__(self, demo=False):
         super().__init__()
         self.demo = demo
-        self.setWindowTitle(APP_NAME + ("  (DEMO - pretend robots and controllers)" if demo else ""))
+        self.setWindowTitle(APP_NAME + f" {P.VERSION}" + ("  (DEMO - pretend robots and controllers)" if demo else ""))
         self.resize(1180, 860)
         self.scanner = DemoScanner() if demo else RobotScanner()
         self.pads = DemoPads() if demo else XInputPads()
@@ -1230,7 +1237,7 @@ class FieldWindow(QMainWindow):
         h = mb.addMenu("&Help")
         self._act(h, "&How to set up a match", self.show_help, QKeySequence("F1"))
         self._act(h, "&About", lambda: QMessageBox.about(
-            self, APP_NAME, f"{APP_NAME}\nRuns a match for up to 3 robots from one laptop.\n"
+            self, APP_NAME, f"{APP_NAME}  version {P.VERSION}\nRuns a match for up to 3 robots from one laptop.\n"
                             "MPRobotics 1168 - Malvern Preparatory School\n\n"
                             "The Python field program (laptop/field_controller.py) stays as the backup."))
 

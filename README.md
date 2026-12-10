@@ -1,13 +1,56 @@
-# TETRIX + XRP Robot: Laptop Bluetooth Control
+# MPRobotics GameField: TETRIX robots on the SparkFun XRP
 
-A classroom project: driving TETRIX MAX robots from a SparkFun XRP controller, with a laptop program (MPRobotics GameField) that runs matches over Bluetooth with Xbox controllers.
+**Version 0.9.0** · [What changed](CHANGELOG.md) · MIT licence
+
+A classroom robotics system from MPRobotics (team 1168) at Malvern Preparatory School. TETRIX MAX robots (and stock XRP kit robots) run on a SparkFun XRP controller and are driven over Bluetooth with Xbox-style controllers.
 
 > **Not affiliated.** This is an independent school project. It is not made, endorsed or supported by Pitsco Education or SparkFun Electronics. TETRIX is a trademark of Pitsco, Inc.; XRP and SparkFun are trademarks of their respective owners. The names are used only to say which products this works with.
 
-Licence: MIT (see `LICENSE`).
+## The three parts
 
-Robot: SparkFun XRP Controller (RP2350), MicroPython 1.28, XRPLib 2026.10.1.
-This robot's Bluetooth name: **XRP-220ec**
+| Part | Who uses it | Where |
+|---|---|---|
+| **Student web page** | Students, on Windows, Mac or Chromebook | **https://mulscully.github.io/tetrix-xrp/** in Chrome or Edge. Nothing to install. One robot: practice matches, robot info, controller test, and servo controls sent by USB cable. |
+| **MPRobotics GameField** | Teachers, on Windows | The `MPRobotics GameField` folder from the [latest release](https://github.com/mulscully/tetrix-xrp/releases/latest), or built from `app/`. Runs a match for up to 3 robots, or practice with one. |
+| **Robot code** | Every robot | `robot/`: the library (`tetrix.py`), the match engine (`tetrix_engine.py`) and the student file (`tetrix_match.py`). |
+
+## Quick start
+
+**Teachers: set up a robot** (once, and again for each new version)
+1. Install Python 3 and `pip install mpremote pyserial`.
+2. Plug the robot in by USB, close the XRP website, and run `python laptop\update_robot.py`. It backs up the robot's files, copies the new robot code, and keeps the student's own `tetrix_match.py`.
+
+**Students: drive**
+1. Turn the robot on and keep it still for 2 seconds.
+2. Open the student web page in Chrome, click **Connect to a robot**, and pick it.
+3. **Drive** with a controller or the arrow keys; **Stop** or the Space bar stops it.
+
+**Students: write code** in `tetrix_match.py` (the XRP website, signed out): `autonomous(bot)` runs by itself at the start, `teleop(bot, pad)` runs during driver control. The web page's **Controls** section can write servo code into `teleop()` for you.
+
+## Hardware
+
+- SparkFun XRP Controller (RP2350), MicroPython 1.28 or newer, XRPLib.
+- TETRIX MAX motors through an MDD10A driver and our adapter board (V1 or V2), or a stock XRP kit robot.
+- Up to 4 servos on the XRP's servo ports (position or continuous). Servos and motors need the robot's battery switched on: the USB cable alone doesn't power them.
+- Xbox-style controllers (USB or Xbox Wireless Adapter).
+
+## Repository
+
+| Folder | What's in it |
+|---|---|
+| `robot/` | Robot code (copied to the robot) |
+| `web/` | Student web page (published automatically to GitHub Pages) |
+| `app/` | MPRobotics GameField source and build script |
+| `laptop/` | Robot update tool and the older Python field programs (backup) |
+| `document/` | Work summary and pictures |
+| `reference/` | Board notes and datasheets |
+| `HANDOFF.md` | Detailed project notes and status |
+
+---
+
+# Older detailed notes
+
+The sections below are from the first weeks of the project (November 2026). They describe the Python driver station and field program, which still work as a backup.
 
 ## Where each file goes
 
@@ -146,7 +189,7 @@ The website can't show `"""` block comments, so use `#` comment lines.
 
 ## Copying files to the robot over USB (instead of the website)
 
-Easiest: plug in one robot and run `python laptop\update_robot.py`. For a new robot, add its name and board to `ROBOT_BOARDS` at the top of the script (or add `--board XRP` etc.), and add `--set-launcher` if it doesn't start `tetrix_match.py` at power-on yet (the script warns when it doesn't). It finds the robot, picks its board from the list at the top of the script, backs up its files, copies the three robot files and restarts it. By hand:
+Easiest: plug in one robot and run `python laptop\update_robot.py`. For a new robot, add its name and board to `ROBOT_BOARDS` at the top of the script (or add `--board XRP` etc.), and add `--set-launcher` if it doesn't start `tetrix_match.py` at power-on yet (the script warns when it doesn't). It finds the robot, picks its board from the list at the top of the script, backs up its files, copies the robot library (and the student file only if the robot has none, or with `--new-student-file`) and restarts it. By hand:
 
 Close the website tab first (it holds the USB port), then:
 

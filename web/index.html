@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MPRobotics GameField - Practice (test)</title>
+<title>MPRobotics GameField - Practice</title>
 <style>
   :root { --bg:#f3f4f6; --card:#fff; --ink:#1d2330; --mute:#667085; --line:#d9dde3; --ok:#1f8a4c; --warn:#b7791f;
           --bad:#c0392b; --accent:#1f5fae; --ready:#1e4a8c; --auto:#c76b15; --tele:#1f7a43; --off:#555b66;
@@ -95,7 +95,7 @@
 <main>
   <header>
     <h1>MPRobotics GameField: Practice</h1>
-    <span class="sub">Test version. One robot, one controller. Chrome or Edge on Windows, Mac or Chromebook.</span>
+    <span class="sub">Version <span class="verSlot"></span>. One robot, one controller. Chrome or Edge on Windows, Mac or Chromebook.</span>
   </header>
 
   <div id="nobt" class="errbox hidden"></div>
@@ -124,6 +124,7 @@
         <div>Link</div><div><span class="bars" id="bars"><span style="height:4px"></span><span style="height:8px"></span><span style="height:12px"></span><span style="height:16px"></span></span> <span class="mute" id="rate"></span></div>
         <div id="powerLabel">Power</div><div><span class="meter"><span id="powerBar"></span></span> <span id="powerText">-</span></div>
         <div>Board</div><div id="boardText">-</div>
+        <div>Software</div><div id="verText">-</div>
         <div>Robot is</div><div id="stateText">-</div>
       </div>
       <div id="robotWarn" class="warnbox hidden"></div>
@@ -259,6 +260,7 @@
   <details>
     <summary>Help and details</summary>
     <ul class="mute">
+      <li>This page is version <b class="verSlot"></b>. What changed: <a href="https://github.com/mulscully/tetrix-xrp/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a>.</li>
       <li>Close the XRP website and the Windows field program first: a robot talks to one thing at a time.</li>
       <li>Chrome lists robots by their Bluetooth name (XRP-xxxxx). The robot's nickname shows here after connecting.</li>
       <li>Mac: the first time, allow Chrome to use Bluetooth (System Settings, Privacy &amp; Security, Bluetooth).</li>
@@ -472,11 +474,18 @@ function heard(text) {
   }
 }
 
+const VERSION = "0.9.0";        // the project's version (also VERSION, robot/tetrix_engine.py, app/protocol.py)
+const ROBOT_NEEDS = "0.9.0";    // robots older than this get a "please update" note
+document.querySelectorAll(".verSlot").forEach(e => e.textContent = VERSION);
+function verNum(v) { return String(v || "0").split(".").map(x => parseInt(x, 10) || 0); }
+function olderThan(a, b) { const x = verNum(a), y = verNum(b);
+  for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; }
 function infoLine(line) {
   const parts = line.split(","), key = parts[1] || "", value = parts.slice(2).join(",");
   if (link.infoState !== "reading") { link.info = {}; link.infoState = "reading"; }
   if (key === "b") link.info.board = link.board = value;
   else if (key === "n") link.info.nick = value;
+  else if (key === "v") link.info.ver = value;
   else if (key === "i") link.info.input = value;
   else if (key === "p") { const v = parseFloat(value); if (!isNaN(v)) link.info.pwr = v; }
   else if (key === "r") link.info.restart = value || true;
@@ -593,6 +602,8 @@ function refresh() {
   } else { $("powerBar").style.width = "0"; $("powerText").textContent = "-"; $("powerLabel").textContent = "Power"; }
   const boards = { V2: "TETRIX, V2 adapter board", V1: "TETRIX, V1 adapter board", XRP: "Stock XRP motors" };
   $("boardText").textContent = link.board ? (boards[link.board] || link.board) : "-";
+  const infoDone = link.infoState === "done" || link.infoState === "none";
+  $("verText").textContent = !c ? "-" : link.info.ver || (infoDone ? "older than 0.9.0" : "-");
   const states = { WAITING: "waiting for start", AUTO: "running autonomous", TELEOP: "in driver control", "?": "-" };
   $("stateText").textContent = c ? (states[link.state] || link.state) : "-";
 
@@ -602,6 +613,8 @@ function refresh() {
                          : "The robot isn't answering: its program may not be running. Press its reset button or turn it off and on.";
   } else if (c && link.infoState === "none") warn = "This robot has no robot info yet (the teacher can set its nickname).";
   else if (c && link.info.restart) warn = "Restart the robot to use its saved board setting.";
+  else if (c && infoDone && olderThan(link.info.ver, ROBOT_NEEDS))
+    warn = `This robot has older software (${link.info.ver || "before 0.9.0"}). It still drives, but servo controls need ${ROBOT_NEEDS}. Ask your teacher to update it.`;
   $("robotWarn").textContent = warn; $("robotWarn").classList.toggle("hidden", !warn);
   const err = link.error ? `The robot's ${link.error === "AUTO" ? "autonomous" : "driver control"} code crashed. ` +
                            "Open the XRP website to see the error, fix it, and try again." : "";
@@ -738,7 +751,7 @@ function demoConnect() {
 }
 function demoInfo() {
   const i = demo.info;
-  heard(`I,b,${i.b}\nI,n,${i.n}\nI,i,${i.i}\n` + (i.p ? `I,p,${i.p}\n` : "") + (i.b !== "V2" ? `I,r,${i.b}\n` : "") + "I,e\n");
+  heard(`I,b,${i.b}\nI,v,${VERSION}\nI,n,${i.n}\nI,i,${i.i}\n` + (i.p ? `I,p,${i.p}\n` : "") + (i.b !== "V2" ? `I,r,${i.b}\n` : "") + "I,e\n");
 }
 function demoBye() { if (demo) clearInterval(demo.timer); demo = null; }
 async function demoWrite(text) {

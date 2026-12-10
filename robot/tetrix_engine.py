@@ -62,6 +62,10 @@ BATTERY_PIN = "BOARD_VIN_MEASURE"
 # The laptop app can read and change it over Bluetooth; the updater creates it.
 PROFILE_FILE = "/robot.json"
 NICK_MAX = 12
+
+# The project's version (also in VERSION, the web page and MPRobotics GameField). The robot
+# reports it (I,v,...) so a laptop can tell a robot with older software.
+VERSION = "0.9.0"
 SEND_GAP_MS = 250       # at least this long between two lines sent to the laptop
 
 
@@ -505,10 +509,11 @@ class Match:
     def id_lines(self):
         # Robot -> laptop, each line 20 bytes or less:
         #   I,b,<board running now>   I,n,<nickname>   I,i,<power input AA|5V|9V>   I,p,<normal power volts>
+        #   I,v,<software version, e.g. 0.9.0>
         #   I,r,<board>  (the saved board differs from the running one: restart to use it)
         #   I,e  (end)  or  I,none (no robot.json yet; the laptop offers to set it up)
         p = self.profile
-        out = ["I,b," + self.board]
+        out = ["I,b," + self.board, "I,v," + VERSION]
         if p is None:
             return out + ["I,none"]
         if p.get("nickname"):
@@ -600,6 +605,7 @@ class Match:
 
     # ---------- waiting ----------
     def wait_for_start(self):
+        print("TETRIX robot software", VERSION)
         print("Waiting for START from the laptop (SPACE or gamepad START)...")
         self.send_state("STATE,WAITING")
         last_status = time.ticks_ms()

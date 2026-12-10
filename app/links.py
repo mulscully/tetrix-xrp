@@ -10,7 +10,7 @@ Demo* classes pretend, so the app can be tried without robots (--demo).
 import asyncio
 import time
 
-from protocol import (BATT_VOLTS_PER_COUNT, NICK_MAX, NUS_RX_UUID, NUS_TX_UUID, PAD_BUTTONS, empty_pad,
+from protocol import (VERSION, BATT_VOLTS_PER_COUNT, NICK_MAX, NUS_RX_UUID, NUS_TX_UUID, PAD_BUTTONS, empty_pad,
                       link_health, pad_line)
 
 
@@ -203,6 +203,8 @@ class RobotLink:
             self.info, self.info_state = {}, "reading"
         if key == "b":
             self.info["board"] = self.board = value
+        elif key == "v":
+            self.info["ver"] = value
         elif key == "n":
             self.info["nick"] = value
         elif key == "i":
@@ -296,7 +298,7 @@ class DemoLink(RobotLink):
         self._say = []               # robot -> laptop lines waiting to go out (one each 0.25 s)
 
     def _id_lines(self):
-        out = [f"I,b,{self._running_board}"]
+        out = [f"I,b,{self._running_board}", f"I,v,{VERSION}"]
         if self._file is None:
             return out + ["I,none"]
         if self._file.get("nickname"):

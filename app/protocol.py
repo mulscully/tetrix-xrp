@@ -76,7 +76,18 @@ QUIET_WARN_SECONDS = 2.5                    # no answer this long: 1 bar
 QUIET_LOST_SECONDS = 4.0                    # no answer this long: 0 bars (LOST)
 
 # Robot info (robot.json on the robot), right after connecting, one line at a time:
-#   robot -> laptop  I,b,<board>  I,n,<nickname>  I,i,<AA|5V|9V>  I,p,<normal power volts>  I,r,<board> (restart to use
+VERSION = "0.9.0"             # the project's version (also VERSION, robot/tetrix_engine.py, web/index.html)
+ROBOT_NEEDS = "0.9.0"         # robots older than this get a "please update" note
+
+
+def version_tuple(v):
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except ValueError:
+        return (0,)
+
+
+#   robot -> laptop  I,b,<board>  I,v,<software version>  I,n,<nickname>  I,i,<AA|5V|9V>  I,p,<normal power volts>  I,r,<board> (restart to use
 #                    the saved board)  I,e (end)  or  I,none (no robot.json yet)
 #   laptop -> robot  I? (send it again)  S,n,<nick>  S,b,<board>  S,i,<input>  S,p,<volts>  S,save
 NICK_MAX = 12
