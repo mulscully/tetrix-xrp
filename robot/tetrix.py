@@ -23,6 +23,12 @@ SERVO_FALLBACK_GPIO = {1: 6, 2: 9, 3: 7, 4: 8}
 class Servo:
     # A hobby servo on one of the XRP's servo ports (50 Hz pulses,
     # 0.5 ms = 0 degrees ... 2.3 ms = 180 degrees, the same as XRPLib).
+    #   servo.angle(90)        go to 90 degrees and hold there
+    #   servo.limits(20, 160)  never go past 20 or 160 degrees (until limits() changes them)
+    #   servo.start(90)        go to 90 - but only if it hasn't been moved yet this match
+    #   servo.toggle(40, 110)  go to 40, or to 110 if it is at 40 already
+    #   servo.nudge(3)         move 3 degrees from where it is (-3 = the other way)
+    #   servo.off()            stop holding (the servo goes limp)
     def __init__(self, port):
         self.port = port
         pin = getattr(Pin.board, "SERVO_%d" % port, None)
@@ -32,13 +38,44 @@ class Servo:
         self._pwm.freq(50)
         self._pwm.duty_ns(0)          # off until angle() is called
         self._angle = None
+        self._lo, self._hi = 0, 180
 
     def angle(self, degrees):
-        # Move to `degrees` (0 to 180) and hold there.
-        degrees = max(0, min(180, degrees))
+        # Move to `degrees` (0 to 180, kept inside limits()) and hold there.
+        degrees = max(self._lo, min(self._hi, degrees))
         if degrees != self._angle:    # teleop calls this ~10 times a second
             self._pwm.duty_ns(int(500000 + degrees * 10000))
             self._angle = degrees
+
+    def limits(self, low, high):
+        # The servo never goes below `low` or above `high` degrees from now on.
+        low, high = max(0, min(low, high)), min(180, max(low, high))
+        self._lo, self._hi = low, high
+        if self._angle is not None and not low <= self._angle <= high:
+            self.angle(self._angle)       # outside the new limits: move inside
+
+    def start(self, degrees):
+        # Go to `degrees` only if the servo hasn't been moved yet this match
+        # (in teleop: its starting position, without undoing what autonomous did).
+        if self._angle is None:
+            self.angle(degrees)
+
+    def toggle(self, a, b):
+        # Switch between two angles: to `b` if it is at `a` now, otherwise to `a`.
+        a_here = max(self._lo, min(self._hi, a))
+        if self._angle is not None and abs(self._angle - a_here) < 1:
+            self.angle(b)
+        else:
+            self.angle(a)
+
+    def nudge(self, step):
+        # Move `step` degrees from where it is (from 90 if it hasn't been moved yet).
+        here = 90 if self._angle is None else self._angle
+        self.angle(here + step)
+
+    def where(self):
+        # The angle it was last sent to, or None if it is limp.
+        return self._angle
 
     def off(self):
         # Stop sending pulses: the servo stops holding its position.

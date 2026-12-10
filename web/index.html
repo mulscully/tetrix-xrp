@@ -6,7 +6,8 @@
 <title>MPRobotics GameField - Practice (test)</title>
 <style>
   :root { --bg:#f3f4f6; --card:#fff; --ink:#1d2330; --mute:#667085; --line:#d9dde3; --ok:#1f8a4c; --warn:#b7791f;
-          --bad:#c0392b; --accent:#1f5fae; --ready:#1e4a8c; --auto:#c76b15; --tele:#1f7a43; --off:#555b66; }
+          --bad:#c0392b; --accent:#1f5fae; --ready:#1e4a8c; --auto:#c76b15; --tele:#1f7a43; --off:#555b66;
+          --s1:#7b5cd6; --s2:#e07b1f; --s3:#1f9e9a; --s4:#c4407c; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width:980px; margin:0 auto; padding:14px 14px 40px; }
@@ -55,6 +56,26 @@
   #padsvg .part.on { fill:#ff9f1a; stroke:#b86500; }
   #padsvg .body { fill:#fafbfc; stroke:#8a929c; stroke-width:1.5; }
   #padsvg text { font:bold 9px system-ui, sans-serif; fill:#4a5260; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
+  .okbox { border:1px solid var(--ok); background:#eaf6ef; color:#14532d; border-radius:8px; padding:8px 10px; margin-top:8px; font-size:14px; }
+  .ctrlgrid { display:grid; grid-template-columns: 300px minmax(0,1fr); gap:14px; align-items:start; }
+  @media (max-width:820px) { .ctrlgrid { grid-template-columns:1fr; } }
+  .scard { border:1px solid var(--line); border-left:6px solid; border-radius:8px; padding:8px 10px; margin-bottom:8px; background:var(--card); }
+  .scard.active { box-shadow:0 0 0 2px var(--accent) inset; }
+  .shead { display:flex; align-items:center; gap:8px; }
+  .shead input { flex:1; max-width:200px; }
+  .sdot { width:12px; height:12px; border-radius:50%; display:inline-block; }
+  .srow, .brow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px; font-size:13px; color:var(--mute); }
+  .srow input[type=number], .brow input[type=number] { width:64px; padding:4px 6px; }
+  .brow select { padding:4px 6px; font-size:13px; }
+  .tryslider { width:120px; }
+  .addbtn { font-size:13px; padding:4px 10px; margin-top:6px; }
+  .xbtn { padding:2px 9px; font-size:15px; }
+  #ctrlCode { font:12px/1.45 ui-monospace, Consolas, monospace; background:var(--bg); border:1px solid var(--line); border-radius:8px;
+              padding:8px; white-space:pre; overflow:auto; max-height:320px; margin:8px 0 0; }
+  #ctrlsvg .part { fill:#e4e7eb; stroke:#8a929c; stroke-width:1.2; cursor:pointer; }
+  #ctrlsvg .part.pressed { stroke:#111 !important; stroke-width:2.5 !important; }
+  #ctrlsvg .body { fill:#fafbfc; stroke:#8a929c; stroke-width:1.5; }
+  #ctrlsvg text { font:bold 8px system-ui, sans-serif; fill:#4a5260; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
   .warnbox { border:1px solid var(--warn); background:#fff8e6; color:#6b4a00; border-radius:8px; padding:8px 10px; margin-top:8px; font-size:14px; }
   .errbox { border:1px solid var(--bad); background:#fdecea; color:#7a1d14; border-radius:8px; padding:8px 10px; margin-top:8px; font-size:14px; }
   details { margin-top:12px; }
@@ -122,6 +143,47 @@
       <p class="mute" style="margin:8px 0 0">The controller only drives the robot during Drive and Full match. The test below works any time.</p>
     </section>
   </div>
+
+  <details id="ctrlBox" class="fold" open>
+    <summary>Controls: servos on buttons</summary>
+    <section style="margin-top:8px">
+      <p class="mute" style="margin:0 0 8px">Pick what each button does to each servo. This page writes the Python for it into
+        <code>teleop()</code> in the robot's <code>tetrix_match.py</code> and sends it over the <b>USB cable</b>. You can read it,
+        change it, or add to it in the XRP website. Click a servo card, then click a button on the picture to add it.</p>
+      <div class="ctrlgrid">
+        <div>
+          <svg id="ctrlsvg" width="300" height="200" viewBox="0 0 150 100" aria-label="Controller: click a button to add it to the highlighted servo">
+            <rect class="part" id="cp_lt" x="22" y="4" width="22" height="9" rx="3"/>
+            <rect class="part" id="cp_rt" x="106" y="4" width="22" height="9" rx="3"/>
+            <rect class="part" id="cp_lb" x="18" y="15" width="30" height="6" rx="3"/>
+            <rect class="part" id="cp_rb" x="102" y="15" width="30" height="6" rx="3"/>
+            <path class="body" d="M30 24 Q75 16 120 24 Q138 28 144 60 Q150 92 130 94 Q118 95 108 78 Q96 66 75 66 Q54 66 42 78 Q32 95 20 94 Q0 92 6 60 Q12 28 30 24 Z"/>
+            <circle class="part" id="cp_ls" cx="38" cy="44" r="9"/>
+            <circle class="part" id="cp_rs" cx="96" cy="66" r="9"/>
+            <rect class="part" id="cp_du" x="50" y="53" width="7" height="8" rx="1.5"/>
+            <rect class="part" id="cp_dd" x="50" y="68" width="7" height="8" rx="1.5"/>
+            <rect class="part" id="cp_dl" x="42" y="61" width="8" height="7" rx="1.5"/>
+            <rect class="part" id="cp_dr" x="57" y="61" width="8" height="7" rx="1.5"/>
+            <circle class="part" id="cp_y" cx="113" cy="34" r="5"/><text x="113" y="34">Y</text>
+            <circle class="part" id="cp_x" cx="104" cy="43" r="5"/><text x="104" y="43">X</text>
+            <circle class="part" id="cp_b" cx="122" cy="43" r="5"/><text x="122" y="43">B</text>
+            <circle class="part" id="cp_a" cx="113" cy="52" r="5"/><text x="113" y="52">A</text>
+            <text x="33" y="9">LT</text><text x="117" y="9">RT</text><text x="25" y="18">LB</text><text x="125" y="18">RB</text>
+          </svg>
+          <div class="mute" style="font-size:12px">A button's color shows which servo uses it. START and BACK run the match, so they can't be used.</div>
+          <div class="row" style="margin-top:10px">
+            <button class="primary" id="btnSendCtrl" title="Write the controls into teleop() on the robot (USB cable)">Send to robot (USB)</button>
+            <button id="btnReadCtrl" title="Load the controls already on the robot (USB cable)">Read from robot</button>
+          </div>
+          <div class="row" style="margin-top:6px"><button id="btnCopyCtrl">Copy code</button><button id="btnClearCtrl">Clear all</button></div>
+          <div id="ctrlUsb" class="mute" style="margin-top:8px"></div>
+        </div>
+        <div id="servoCards"></div>
+      </div>
+      <div class="mute" style="margin-top:10px">The Python it puts at the end of <code>teleop()</code>:</div>
+      <pre id="ctrlCode"></pre>
+    </section>
+  </details>
 
   <details id="padTestBox" class="fold">
     <summary>Controller test</summary>
@@ -727,5 +789,6 @@ checkBrowser();
 setInterval(tick, 50);
 refresh();
 </script>
+<script src="controls.js"></script>
 </body>
 </html>

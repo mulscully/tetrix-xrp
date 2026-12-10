@@ -98,7 +98,9 @@ IDENTIFY_COLOR = (0, 90, 255)  # Blue blink when the laptop presses I
 #            pad.left_stick  pad.right_stick  (pressing the stick down)
 #            pad.back  pad.start      (True while held, False otherwise)
 #  pad.was_pressed("a") is True only once each time the button goes down,
-#  which is handy for "press once to toggle" mechanisms.
+#  which is handy for "press once to toggle" mechanisms. pad.was_released("a")
+#  is True once when it comes back up. Both also work for "left_trigger" and
+#  "right_trigger" (pressed = more than half way).
 #  pad.drive_mode is the drive style chosen on the driver station
 #  (1 one stick, 2 two-stick arcade, 3 tank); bot.drive_pad(pad) follows it.
 #
@@ -136,6 +138,7 @@ class Pad:
             setattr(self, name, 0.0)
         self._set_buttons(0)
         self._prev_bits = 0
+        self._prev_trig = (0.0, 0.0)
 
     def _set_buttons(self, bits):
         self._prev_bits = self._bits
@@ -143,10 +146,23 @@ class Pad:
         for i, name in enumerate(BUTTONS):
             setattr(self, name, bool(bits & (1 << i)))
 
-    def was_pressed(self, name):
-        # True only on the first update where the button is down.
+    def _down(self, name):
+        # (down now, down on the update before) - triggers count as down past half way
+        if name in ("left_trigger", "right_trigger"):
+            k = 0 if name == "left_trigger" else 1
+            return getattr(self, name) > 0.5, self._prev_trig[k] > 0.5
         i = BUTTONS.index(name)
-        return bool(self._bits & (1 << i)) and not (self._prev_bits & (1 << i))
+        return bool(self._bits & (1 << i)), bool(self._prev_bits & (1 << i))
+
+    def was_pressed(self, name):
+        # True only on the first update where the button (or trigger) is down.
+        now, before = self._down(name)
+        return now and not before
+
+    def was_released(self, name):
+        # True only on the first update after the button (or trigger) is let go.
+        now, before = self._down(name)
+        return before and not now
 
     def update(self, line):
         # Read one "P..." line from the laptop. Returns False if it is garbled.
@@ -162,6 +178,7 @@ class Pad:
             bits = int(line[13:17], 16)
         except ValueError:
             return False
+        self._prev_trig = (self.left_trigger, self.right_trigger)
         for name, v in zip(AXES, values):
             setattr(self, name, v)
         self._set_buttons(bits)
@@ -547,6 +564,21 @@ class Match:
                 except ValueError:
                     pass
 
+    def try_servo(self, line):
+        # T,<n>,<angle> moves a servo now; T,<n>,off lets it go limp. Only while waiting
+        # for a match, so students can find their servo angles before writing them down.
+        parts = line.split(",")
+        try:
+            n = int(parts[1])
+            if n not in (1, 2, 3, 4):
+                return
+            if parts[2] == "off":
+                self.bot.servo(n).off()
+            else:
+                self.bot.servo(n).angle(int(float(parts[2])))
+        except (ValueError, IndexError):
+            pass
+
     def send_state(self, text):
         # The robot sends with Bluetooth indications, one at a time; a second
         # line sent right after the first is often lost. So after a crash,
@@ -593,6 +625,8 @@ class Match:
                     self.light.set_field_color(line)
                 elif line == "BLINK":
                     self.light.identify()
+                elif line.startswith("T,"):
+                    self.try_servo(line)          # "Try it" from the web page's Controls window
                 elif line == "I?" or line.startswith("S,"):
                     self.handle_info(line)        # robot info (robot.json)
                 elif line == "BYE":

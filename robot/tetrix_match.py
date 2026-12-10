@@ -84,7 +84,15 @@ def autonomous(bot):
 #
 #  SERVOS (XRP servo ports 1-4)
 #    bot.servo(1).angle(90)        move to 90 degrees and hold (0-180)
+#    bot.servo(1).toggle(40, 110)  go to 40, or to 110 if it is at 40 already
+#    bot.servo(1).nudge(3)         move 3 degrees from where it is (-3 = back)
+#    bot.servo(1).limits(20, 160)  never go past 20 or 160 degrees
+#    bot.servo(1).start(90)        go to 90 if it hasn't moved yet this match
 #    bot.servo(1).off()            stop holding (the servo goes limp)
+#    pad.was_released("b")         True once when B is let go
+#    pad.was_pressed("right_trigger")  triggers work too (pressed = half way)
+#    The web page's Controls window can write this code for you: it goes
+#    between the "CONTROLS" lines at the end of teleop().
 #
 #  RULES FOR TELEOP
 #  - Keep it quick: no bot.wait(), time.sleep(), bot.drive() or while loops
