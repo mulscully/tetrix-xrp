@@ -89,6 +89,8 @@ def autonomous(bot):
 #    bot.servo(1).limits(20, 160)  never go past 20 or 160 degrees
 #    bot.servo(1).start(90)        go to 90 if it hasn't moved yet this match
 #    bot.servo(1).off()            stop holding (the servo goes limp)
+#    CONTINUOUS servos (they spin): bot.servo(2).continuous(90) once, then
+#    bot.servo(2).spin(80)  /  .stop()  /  .toggle_spin(60)  /  .spin_with(pad.right_y, 100)
 #    pad.was_released("b")         True once when B is let go
 #    pad.was_pressed("right_trigger")  triggers work too (pressed = half way)
 #    The web page's Controls window can write this code for you: it goes

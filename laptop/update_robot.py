@@ -5,6 +5,7 @@ Update a robot over USB with the current robot files.
     python laptop\\update_robot.py --board V1  (a robot not in ROBOT_BOARDS below)
     python laptop\\update_robot.py --set-launcher   (also make it run tetrix_match.py at power-on)
     python laptop\\update_robot.py --check   (only look at the robot; changes nothing)
+    python laptop\\update_robot.py --new-student-file   (also replace the robot's tetrix_match.py)
 
 Finds both XRP generations on USB. A first-generation XRP (Beta, RP2040) is shown but never
 updated: the robot code doesn't support that board yet.
@@ -15,10 +16,10 @@ What it does, in order:
   3. Makes sure the robot has its own info file /robot.json (board, nickname, normal power).
      An existing robot.json is kept as it is (change it in MPRobotics GameField: Robots > Robot info).
      A new one is made from ROBOT_BOARDS, the nicknames in laptop/robots.json and SUPPLY_NORMAL.
-  4. Copies robot/tetrix.py, robot/tetrix_engine.py and robot/tetrix_match.py. The student file
-     no longer names the board: the robot reads it from robot.json.
-     NOTE: this replaces the robot's tetrix_match.py, so any student edits on the robot
-     are only in the backup afterwards.
+  4. Copies robot/tetrix.py and robot/tetrix_engine.py (the library). The student file
+     robot/tetrix_match.py is copied only if the robot has none yet, or with --new-student-file
+     (then the student's old file is only in the backup). This keeps students' code and the
+     servo controls the web page wrote into teleop().
   5. Checks that the robot's power-on launcher (main.py) runs tetrix_match.py.
   6. Restarts the robot and waits for "Waiting for START".
 
@@ -167,6 +168,9 @@ def main():
     ap.add_argument("--set-launcher", action="store_true",
                     help="make the robot run tetrix_match.py at power-on (replaces whatever the XRP website "
                          "last set; the old main.py is in the backup)")
+    ap.add_argument("--new-student-file", action="store_true",
+                    help="also replace the robot's tetrix_match.py with the blank template (students' code "
+                         "on the robot is then only in the backup)")
     ap.add_argument("--check", action="store_true",
                     help="only look: name, board, MicroPython, power-on program. Changes nothing.")
     args = ap.parse_args()
@@ -241,9 +245,13 @@ def main():
 
     # 4. copy
     mpremote(port, "fs", "cp", os.path.join(ROBOT_DIR, "tetrix.py"), ":tetrix.py",
-             "+", "fs", "cp", os.path.join(ROBOT_DIR, "tetrix_engine.py"), ":tetrix_engine.py",
-             "+", "fs", "cp", os.path.join(ROBOT_DIR, "tetrix_match.py"), ":tetrix_match.py")
-    print("Copied tetrix.py, tetrix_engine.py, tetrix_match.py")
+             "+", "fs", "cp", os.path.join(ROBOT_DIR, "tetrix_engine.py"), ":tetrix_engine.py")
+    if args.new_student_file or " tetrix_match.py" not in listing:
+        mpremote(port, "fs", "cp", os.path.join(ROBOT_DIR, "tetrix_match.py"), ":tetrix_match.py")
+        print("Copied tetrix.py, tetrix_engine.py, tetrix_match.py (the blank student file)")
+    else:
+        print("Copied tetrix.py, tetrix_engine.py. Kept the robot's own tetrix_match.py "
+              "(--new-student-file replaces it).")
 
     # 5. launcher
     launcher = mpremote(port, "exec", "print(open('/main.py').read())", check=False)

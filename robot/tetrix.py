@@ -29,6 +29,12 @@ class Servo:
     #   servo.toggle(40, 110)  go to 40, or to 110 if it is at 40 already
     #   servo.nudge(3)         move 3 degrees from where it is (-3 = the other way)
     #   servo.off()            stop holding (the servo goes limp)
+    # A CONTINUOUS servo turns round and round; the same signal sets its speed instead:
+    #   servo.continuous(92)   it is continuous, and stops at 92 (find it with Try it)
+    #   servo.spin(80)         spin at 80% one way (-80 = the other way)
+    #   servo.stop()           stop spinning
+    #   servo.toggle_spin(60)  start spinning at 60%, or stop if it is spinning
+    #   servo.spin_with(pad.right_y, 100)  the stick sets the speed (stops when let go)
     def __init__(self, port):
         self.port = port
         pin = getattr(Pin.board, "SERVO_%d" % port, None)
@@ -39,6 +45,7 @@ class Servo:
         self._pwm.duty_ns(0)          # off until angle() is called
         self._angle = None
         self._lo, self._hi = 0, 180
+        self._stop, self._speed, self._stick = 90, 0, False
 
     def angle(self, degrees):
         # Move to `degrees` (0 to 180, kept inside limits()) and hold there.
@@ -78,9 +85,42 @@ class Servo:
         return self._angle
 
     def off(self):
-        # Stop sending pulses: the servo stops holding its position.
+        # Stop sending pulses: the servo stops holding its position (a continuous one stops).
         self._pwm.duty_ns(0)
         self._angle = None
+        self._speed = 0
+
+    # --- continuous servos ---
+    def continuous(self, stop=90):
+        # This servo spins: `stop` is the setting where it stands still (about 90).
+        self._stop = max(0, min(180, stop))
+        self._lo, self._hi = 0, 180
+
+    def spin(self, percent):
+        # Spin at `percent` of full speed: 100 one way, -100 the other, 0 = stop.
+        percent = max(-100, min(100, percent))
+        self._speed = percent
+        self.angle(self._stop + percent * 0.9)
+
+    def stop(self):
+        self.spin(0)
+
+    def toggle_spin(self, percent):
+        # Start spinning at `percent`, or stop if it is spinning already.
+        if self._speed:
+            self.stop()
+        else:
+            self.spin(percent)
+
+    def spin_with(self, value, top=100):
+        # A stick or trigger (-1 to 1) sets the speed, up to `top` percent. When it is
+        # let go the servo stops, and buttons can control it again.
+        if abs(value) > 0.08:
+            self.spin(value * top)
+            self._stick = True
+        elif self._stick:
+            self.stop()
+            self._stick = False
 
 
 class TetrixBot:

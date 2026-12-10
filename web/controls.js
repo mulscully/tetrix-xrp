@@ -10,7 +10,18 @@ const CTRL_INPUTS = [   // [name used in robot code, label]
   ["dpad_up", "D-pad up"], ["dpad_down", "D-pad down"], ["dpad_left", "D-pad left"], ["dpad_right", "D-pad right"],
   ["left_stick", "Left stick click"], ["right_stick", "Right stick click"],
 ];
+const CTRL_AXES = [     // for "Stick sets speed" on a continuous servo
+  ["left_y", "Left stick up/down"], ["left_x", "Left stick left/right"],
+  ["right_y", "Right stick up/down"], ["right_x", "Right stick left/right"],
+  ["left_trigger", "Left trigger (how far)"], ["right_trigger", "Right trigger (how far)"],
+];
 const CTRL_LABEL = Object.fromEntries(CTRL_INPUTS);
+const AXIS_LABEL = Object.fromEntries(CTRL_AXES);
+const CONT_KINDS = {     // a continuous servo: the setting is a speed, -100 to 100 %
+  spin:  { label: "Spin while held",  v1: "speed %" },
+  tspin: { label: "Toggle spin",      v1: "speed %" },
+  stick: { label: "Stick sets speed", v1: "top speed %" },
+};
 const CTRL_KINDS = {
   goto:   { label: "Go to",          v1: "angle",        v2: null },
   toggle: { label: "Toggle between", v1: "angle",        v2: "and" },
@@ -30,7 +41,7 @@ let ctrlActive = 1;           // the servo a click on the controller picture add
 
 function emptySetup() {
   const s = { servos: {} };
-  for (let n = 1; n <= 4; n++) s.servos[n] = { name: "", start: "", min: 0, max: 180, binds: [] };
+  for (let n = 1; n <= 4; n++) s.servos[n] = { name: "", cont: false, stop: 90, start: "", min: 0, max: 180, binds: [] };
   return s;
 }
 function storeKey() { return "gamefield.controls." + (link.name || "any"); }
@@ -44,8 +55,9 @@ function normalize(data) {          // from storage or the robot file: fill in a
     const c = (data && data.servos && data.servos[n]) || {};
     Object.assign(s.servos[n], {
       name: String(c.name || "").slice(0, 12), start: c.start === undefined || c.start === null ? "" : c.start,
-      min: num(c.min, 0), max: num(c.max, 180),
-      binds: (c.binds || []).filter(b => CTRL_LABEL[b.input] && CTRL_KINDS[b.kind]).map(b => ({
+      min: num(c.min, 0), max: num(c.max, 180), cont: !!c.cont, stop: clampAngle(c.stop === undefined ? 90 : c.stop),
+      binds: (c.binds || []).filter(b => c.cont ? CONT_KINDS[b.kind] && (b.kind === "stick" ? AXIS_LABEL[b.input] : CTRL_LABEL[b.input])
+                                                : CTRL_LABEL[b.input] && CTRL_KINDS[b.kind]).map(b => ({
         input: b.input, kind: b.kind, v1: num(b.v1, 90), v2: b.v2 === undefined || b.v2 === "" ? "" : num(b.v2, 0) })),
     });
   }
@@ -65,7 +77,8 @@ function varNames() {
   }
   return names;
 }
-function usedServos() { return [1, 2, 3, 4].filter(n => ctrl.servos[n].binds.length || ctrl.servos[n].start !== ""); }
+function usedServos() { return [1, 2, 3, 4].filter(n => ctrl.servos[n].binds.length || ctrl.servos[n].cont || ctrl.servos[n].start !== ""); }
+function speed(v) { return Math.max(-100, Math.min(100, Math.round(num(v, 50)))); }
 
 function pyCondPressed(input) { return `pad.was_pressed("${input}")`; }
 function pyCondHeld(input) { return input.endsWith("_trigger") ? `pad.${input} > 0.5` : `pad.${input}`; }
@@ -76,7 +89,25 @@ function makeBlock() {           // lines without indentation, markers included
   for (const n of usedServos()) {
     const c = ctrl.servos[n], v = names[n];
     data.servos[n] = c;
-    body.push(`${v} = bot.servo(${n})` + padTo(`${v} = bot.servo(${n})`) + `# Servo ${n}` + (c.name ? `: ${c.name}` : ""));
+    body.push(`${v} = bot.servo(${n})` + padTo(`${v} = bot.servo(${n})`) + `# Servo ${n}` + (c.name ? `: ${c.name}` : "") + (c.cont ? " (continuous)" : ""));
+    if (c.cont) {
+      const st = clampAngle(c.stop);
+      body.push(`${v}.continuous(${st})` + padTo(`${v}.continuous(${st})`) + `# it spins; stands still at ${st}`);
+      for (const b of c.binds) {
+        const sp = speed(b.v1);
+        if (b.kind === "spin") {
+          const what = CTRL_LABEL[b.input];
+          body.push(`if ${pyCondPressed(b.input)}:` + padTo(`if ${pyCondPressed(b.input)}:`) + `# ${what} held: spin at ${sp}%`, `    ${v}.spin(${sp})`,
+                    `if pad.was_released("${b.input}"):` + padTo(`if pad.was_released("${b.input}"):`) + `# ${what} let go: stop`, `    ${v}.stop()`);
+        } else if (b.kind === "tspin") {
+          body.push(`if ${pyCondPressed(b.input)}:` + padTo(`if ${pyCondPressed(b.input)}:`) + `# ${CTRL_LABEL[b.input]}: start at ${sp}%, or stop`, `    ${v}.toggle_spin(${sp})`);
+        } else if (b.kind === "stick") {
+          const code = `${v}.spin_with(pad.${b.input}, ${sp})`;
+          body.push(code + padTo(code) + `# ${AXIS_LABEL[b.input]}: speed, up to ${sp}%`);
+        }
+      }
+      continue;
+    }
     const lo = clampAngle(c.min), hi = clampAngle(c.max);
     if (lo !== 0 || hi !== 180) body.push(`${v}.limits(${lo}, ${hi})` + padTo(`${v}.limits(${lo}, ${hi})`) + `# never past ${lo} or ${hi} degrees`);
     if (c.start !== "") { const st = clampAngle(c.start);
@@ -369,22 +400,41 @@ function buildControls() {
                              onclick: () => { if (ctrlActive !== n) { ctrlActive = n; buildControls(); } } });
     const name = el("input", { type: "text", maxlength: "12", placeholder: "name, e.g. claw", value: c.name,
                                oninput: e => { c.name = e.target.value.replace(/[^\x20-\x7E]/g, ""); changed(); } });
+    const contBox = el("input", { type: "checkbox", onchange: e => {
+        if (c.binds.length && !confirm(`Change Servo ${n} to ${e.target.checked ? "continuous (spins)" : "position"}? Its buttons will be cleared.`)) {
+          e.target.checked = c.cont; return; }
+        c.cont = e.target.checked; c.binds = []; changed(); buildControls(); } });
+    contBox.checked = c.cont;
     card.append(el("div", { class: "shead" }, el("span", { class: "sdot", style: `background:${SERVO_COLORS[n]}` }),
-                   el("b", {}, `Servo ${n}`), name));
+                   el("b", {}, `Servo ${n}`), name,
+                   el("label", { class: "contlbl", title: "A continuous servo spins round and round: the settings are speeds" }, contBox, "Continuous")));
     const numIn = (val, onv, ph) => el("input", { type: "number", min: "0", max: "180", value: val, placeholder: ph || "",
                                                   oninput: e => { onv(e.target.value); changed(); } });
     // Try it: moves the servo now over Bluetooth (robot stopped, newer robot code)
     const tryOut = el("span", { class: "mute" }, "");
     const slider = el("input", { type: "range", min: "0", max: "180", value: c.start === "" ? 90 : c.start, class: "tryslider",
                                  oninput: e => { tryOut.textContent = e.target.value + "°"; tryServo(n, e.target.value); } });
-    card.append(el("div", { class: "srow" },
-      "Start", numIn(c.start, v => c.start = v === "" ? "" : clampAngle(v), "none"),
-      "Limits", numIn(c.min, v => c.min = clampAngle(v)), "to", numIn(c.max, v => c.max = clampAngle(v)),
-      el("span", { style: "flex:1" }), "Try it", slider, tryOut));
-    c.binds.forEach((b, i) => card.append(bindRow(c, b, i)));
+    if (c.cont) {
+      if (c.start === "" ) slider.value = c.stop;
+      const stopIn = numIn(c.stop, v => c.stop = clampAngle(v));
+      card.append(el("div", { class: "srow" },
+        "Stop point", stopIn,
+        el("button", { type: "button", class: "addbtn", style: "margin-top:0", title: "Use the Try it slider's setting as the stop point",
+                       onclick: () => { c.stop = clampAngle(slider.value); stopIn.value = c.stop; changed(); } }, "Use Try it"),
+        el("span", { style: "flex:1" }), "Try it", slider, tryOut));
+      card.append(el("div", { class: "mute", style: "font-size:12px;margin-top:4px" },
+        "Move Try it until the servo stands still, then click Use Try it. 90 is usually close."));
+    } else {
+      card.append(el("div", { class: "srow" },
+        "Start", numIn(c.start, v => c.start = v === "" ? "" : clampAngle(v), "none"),
+        "Limits", numIn(c.min, v => c.min = clampAngle(v)), "to", numIn(c.max, v => c.max = clampAngle(v)),
+        el("span", { style: "flex:1" }), "Try it", slider, tryOut));
+    }
+    c.binds.forEach((b, i) => card.append(c.cont ? contRow(c, b, i) : bindRow(c, b, i)));
     card.append(el("button", { type: "button", class: "addbtn", onclick: () => {
       const free = CTRL_INPUTS.find(([k]) => !c.binds.some(x => x.input === k));
-      c.binds.push({ input: free ? free[0] : "a", kind: "goto", v1: 90, v2: "" }); changed(); buildControls(); } }, "+ Add a button"));
+      c.binds.push(c.cont ? { input: free ? free[0] : "a", kind: "spin", v1: 50, v2: "" }
+                          : { input: free ? free[0] : "a", kind: "goto", v1: 90, v2: "" }); changed(); buildControls(); } }, "+ Add a button"));
     box.append(card);
   }
   showCode(); paintPicture();
@@ -410,6 +460,26 @@ function bindRow(c, b, i) {
   return el("div", { class: "brow" }, ...parts);
 }
 
+function contRow(c, b, i) {
+  const list = b.kind === "stick" ? CTRL_AXES : CTRL_INPUTS;
+  const inSel = el("select", { onchange: e => { b.input = e.target.value; changed(); } },
+    ...list.map(([k, l]) => { const o = el("option", { value: k }, l); if (k === b.input) o.selected = true; return o; }));
+  const kSel = el("select", { onchange: e => {
+      const was = b.kind; b.kind = e.target.value;
+      if (b.kind === "stick" && !AXIS_LABEL[b.input]) b.input = "right_y";
+      if (was === "stick" && b.kind !== "stick" && !CTRL_LABEL[b.input]) b.input = "a";
+      if (b.kind === "stick") b.v1 = 100;
+      changed(); buildControls(); } },
+    ...Object.entries(CONT_KINDS).map(([k, v]) => { const o = el("option", { value: k }, v.label); if (k === b.kind) o.selected = true; return o; }));
+  const v1 = el("input", { type: "number", value: b.v1, min: "-100", max: "100", title: CONT_KINDS[b.kind].v1,
+                           oninput: e => { b.v1 = speed(e.target.value); changed(); } });
+  const parts = [inSel, kSel, el("span", { class: "mute" }, CONT_KINDS[b.kind].v1), v1];
+  if (b.kind === "stick" && b.input.endsWith("_y")) parts.push(el("span", { class: "mute" }, "(this stick may also drive)"));
+  if (b.kind !== "stick") parts.push(el("span", { class: "mute" }, "(-100 = other way)"));
+  parts.push(el("button", { type: "button", class: "xbtn", title: "Remove", onclick: () => { c.binds.splice(i, 1); changed(); buildControls(); } }, "×"));
+  return el("div", { class: "brow" }, ...parts);
+}
+
 let tryTimer = null, tryLast = {};
 function tryServo(n, angle) {
   if (!link.connected) { $("ctrlUsb").textContent = "Connect to the robot (Bluetooth) to try angles."; $("ctrlUsb").className = "mute"; return; }
@@ -431,7 +501,9 @@ const PIC_PARTS = {   // input -> svg element id in the controls picture
 function paintPicture() {
   for (const [input, id] of Object.entries(PIC_PARTS)) {
     const part = $(id); if (!part) continue;
-    const users = [1, 2, 3, 4].filter(n => ctrl.servos[n].binds.some(b => b.input === input));
+    const users = [1, 2, 3, 4].filter(n => ctrl.servos[n].binds.some(b => b.input === input ||
+      (b.kind === "stick" && input === "left_stick" && b.input.startsWith("left_") && !b.input.endsWith("trigger")) ||
+      (b.kind === "stick" && input === "right_stick" && b.input.startsWith("right_") && !b.input.endsWith("trigger"))));
     part.style.fill = users.length ? SERVO_COLORS[users[0]] : "";
     part.style.stroke = users.length > 1 ? SERVO_COLORS[users[1]] : "";
     part.style.strokeWidth = users.length > 1 ? "3" : "";
@@ -441,7 +513,7 @@ function paintPicture() {
 }
 function pictureClick(input) {           // add this button to the highlighted servo
   const c = ctrl.servos[ctrlActive];
-  c.binds.push({ input, kind: "goto", v1: 90, v2: "" });
+  c.binds.push(c.cont ? { input, kind: "spin", v1: 50, v2: "" } : { input, kind: "goto", v1: 90, v2: "" });
   changed(); buildControls();
 }
 function pictureLive() {                  // pressed buttons get an outline while the controller is used
