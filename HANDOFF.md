@@ -142,7 +142,7 @@ Follow `DEVELOPMENT_PLAN.md`:
 - **ROBOT UPDATES SCHEDULED: this afternoon, 2026-12-10 (teacher at work with the robots).** For each robot: battery in, switch on, USB cable, XRP website closed, `python laptop\update_robot.py`, then connect from the web page and check **Software 0.10.0** on the robot card (and that its nickname is right). The updater keeps each robot's `tetrix_match.py`.
   - [ ] XRP-220ec (DemoBot 1, V2)
   - [ ] XRP-4a615 (DemoBot 2, V1)
-  - [ ] XRP-313a5 (Green XRP, stock; MicroPython 1.25)
+  - [x] XRP-313a5 (Green XRP, stock): updated to 0.10.0 on 2026-12-10 at 15:02 (backup robot-XRP-313a5-2026-12-10-1502); its tetrix_match.py kept
   - [x] XRP-46d22 (Red XRP, stock): updated to 0.10.0 on 2026-12-10 at 15:01 (backup robot-XRP-46d22-2026-12-10-1501); its tetrix_match.py kept
   - [ ] XRP-e53b8 (Blue XRP, stock)
   - **NOT XRP-3862e** (1st-gen XRP, teacher: "do not update it").
