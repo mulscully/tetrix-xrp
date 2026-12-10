@@ -144,7 +144,7 @@ Follow `DEVELOPMENT_PLAN.md`:
   - [ ] XRP-4a615 (DemoBot 2, V1)
   - [x] XRP-313a5 (Green XRP, stock): updated to 0.10.0 on 2026-12-10 at 15:02 (backup robot-XRP-313a5-2026-12-10-1502); its tetrix_match.py kept
   - [x] XRP-46d22 (Red XRP, stock): updated to 0.10.0 on 2026-12-10 at 15:01 (backup robot-XRP-46d22-2026-12-10-1501); its tetrix_match.py kept
-  - [ ] XRP-e53b8 (Blue XRP, stock)
+  - [x] XRP-e53b8 (Blue XRP, stock): updated to 0.10.0 on 2026-12-10 at 15:03 (backup robot-XRP-e53b8-2026-12-10-1503); its tetrix_match.py kept
   - **NOT XRP-3862e** (1st-gen XRP, teacher: "do not update it").
   - Also copy the new `app/dist/MPRobotics GameField` folder (0.9.0) to the other laptops.
 - **Servo controls BUILT (2026-12-10, teacher request):** web page section "Controls: servos on buttons" (`web/controls.js`). Per servo card: name, Start, Limits, **Try it** slider (BLE `T,<n>,<angle>` / `T,<n>,off`, robot WAITING only), and button rows: **Go to / Toggle between / Hold (pressed + let-go angle) / Nudge**. A **Continuous** check box turns a card into speeds: **Stop point** (+ "Use Try it"), **Spin while held / Toggle spin / Stick sets speed** (-100..100 %). Controller picture: click a button to add it to the highlighted servo; buttons colored by servo. START/BACK excluded.
