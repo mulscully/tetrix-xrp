@@ -1,0 +1,33 @@
+# Built programs: too big for the repository; share them as a GitHub Release zip
+app/dist/
+app/build/
+__pycache__/
+*.pyc
+
+# Each laptop's own settings and saved layouts (not shared code)
+laptop/*settings*.json
+laptop/robots.json
+app/*settings*.json
+app/last_layout.json
+
+# Copies of robots' files taken before updates (kept in OneDrive, not here)
+backup/
+
+# Secrets: never commit robot PINs, the teacher key, or pairing keys
+*.pin
+*pins*.json
+teacher_key*
+pairing*.json
+.env
+
+# Large downloaded installers
+reference/*.exe
+
+# Windows / Office clutter
+Thumbs.db
+desktop.ini
+~$*
+
+# Chat transcripts (kept in OneDrive, not published)
+reference/claude-session-export.zip
+reference/gemini-conversation.txt

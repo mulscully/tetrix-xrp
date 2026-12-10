@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Bluetooth Test</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --mute:#667085; --line:#d9dde3; --ok:#1f8a4c; --bad:#c0392b; --accent:#1f5fae; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16181d; --card:#1f232b; --ink:#e8eaee; --mute:#9aa3b2; --line:#333a46; --ok:#4cc27f; --bad:#ff7a6b; --accent:#6aa6ff; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.lead { color:var(--mute); margin:0 0 18px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  h2 { font-size:16px; margin:0 0 10px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  .check { display:flex; gap:8px; padding:3px 0; }
+  .ok { color:var(--ok); font-weight:600; } .bad { color:var(--bad); font-weight:600; }
+  #log { font:13px/1.4 ui-monospace, Consolas, monospace; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px; height:180px; overflow:auto; white-space:pre-wrap; margin-top:10px; }
+  #pad { font:13px ui-monospace, Consolas, monospace; white-space:pre-wrap; }
+  .verdict { font-size:17px; font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Robot Bluetooth Test</h1>
+  <p class="lead">Checks whether this laptop's browser can talk to an XRP robot and read a gamepad. Nothing here can make the robot move. Use Chrome or Edge.</p>
+
+  <section>
+    <h2>1. What this browser allows</h2>
+    <div id="checks"></div>
+  </section>
+
+  <section>
+    <h2>2. Connect to a robot</h2>
+    <p style="margin:0 0 10px;color:var(--mute)">Disconnect the XRP website and close the Python driver station first. The robot can talk to one thing at a time.</p>
+    <div class="row">
+      <button class="primary" id="connect">Connect to a robot</button>
+      <button id="blink" disabled>Blink its light</button>
+      <button id="bye" disabled>Disconnect</button>
+      <span id="status" style="color:var(--mute)">Not connected</span>
+    </div>
+    <div id="log"></div>
+  </section>
+
+  <section>
+    <h2>3. Gamepad</h2>
+    <p style="margin:0 0 8px;color:var(--mute)">Plug in a gamepad and press any button on it.</p>
+    <div id="pad">No gamepad yet.</div>
+  </section>
+
+  <section>
+    <h2>Result</h2>
+    <div class="verdict" id="verdict">Not tested yet.</div>
+  </section>
+</main>
+<script>
+const NUS = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const RX  = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";   // laptop -> robot (write with response)
+const TX  = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";   // robot -> laptop (indications)
+const $ = id => document.getElementById(id);
+let device = null, rx = null, buffer = "", gotState = false, gotPad = false, blinked = false;
+
+function log(text) {
+  const t = new Date().toLocaleTimeString();
+  $("log").textContent += `[${t}] ${text}\n`;
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+function check(label, ok, note) {
+  const d = document.createElement("div");
+  d.className = "check";
+  d.innerHTML = `<span class="${ok ? "ok" : "bad"}">${ok ? "Yes" : "No"}</span><span>${label}${note ? ` <span style="color:var(--mute)">(${note})</span>` : ""}</span>`;
+  $("checks").appendChild(d);
+}
+
+async function runChecks() {
+  check("Page is a secure context (needed for Bluetooth and gamepads)", window.isSecureContext,
+        window.isSecureContext ? location.protocol : "start it with start_test.bat in the web folder");
+  const hasBt = "bluetooth" in navigator;
+  check("Browser has Web Bluetooth", hasBt, hasBt ? "" : "use Chrome or Edge");
+  if (hasBt && navigator.bluetooth.getAvailability) {
+    try {
+      const avail = await navigator.bluetooth.getAvailability();
+      check("Bluetooth adapter available and allowed", avail, avail ? "" : "Bluetooth off, or blocked by school policy");
+    } catch (e) { check("Bluetooth adapter available and allowed", false, e.message); }
+  }
+  check("Browser has the Gamepad API", "getGamepads" in navigator);
+  updateVerdict();
+}
+
+function updateVerdict() {
+  const parts = [];
+  parts.push(gotState ? "Bluetooth works: the robot answered." : "Bluetooth: not confirmed yet.");
+  parts.push(gotPad ? "Gamepad works." : "Gamepad: not seen yet.");
+  $("verdict").textContent = parts.join(" ");
+  $("verdict").className = "verdict " + (gotState && gotPad ? "ok" : "");
+}
+
+async function send(text) {
+  if (!rx) return;
+  await rx.writeValueWithResponse(new TextEncoder().encode(text));   // the XRP only accepts acknowledged writes
+}
+
+function onIndication(e) {
+  buffer += new TextDecoder().decode(e.target.value);
+  const lines = buffer.split("\n");
+  buffer = lines.pop();
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    log("robot: " + line);
+    if (line.startsWith("STATE,") && !gotState) {
+      gotState = true;
+      $("status").textContent = "Connected, robot is answering";
+      updateVerdict();
+    }
+  }
+}
+
+$("connect").onclick = async () => {
+  try {
+    log("Opening the browser's robot chooser...");
+    device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: "XRP-" }], optionalServices: [NUS] });
+    log("Chosen: " + device.name + ". Connecting...");
+    device.addEventListener("gattserverdisconnected", () => {
+      log("Disconnected.");
+      $("status").textContent = "Not connected";
+      $("blink").disabled = $("bye").disabled = true; $("connect").disabled = false;
+      rx = null;
+    });
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(NUS);
+    rx = await service.getCharacteristic(RX);
+    const tx = await service.getCharacteristic(TX);
+    await tx.startNotifications();
+    tx.addEventListener("characteristicvaluechanged", onIndication);
+    $("status").textContent = "Connected, waiting for the robot (about 1 s)...";
+    $("blink").disabled = $("bye").disabled = false; $("connect").disabled = true;
+    log("Connected. Waiting for a STATE line from the robot...");
+  } catch (e) {
+    log("Error: " + e.name + ": " + e.message);
+    if (e.name === "NotFoundError") log("(No robot chosen, or none found. Is it on and not connected to anything else?)");
+    if (e.name === "SecurityError") log("(The browser or school policy blocked Bluetooth.)");
+  }
+};
+
+$("blink").onclick = async () => {
+  try { await send("BLINK\n"); log("Sent BLINK: the robot's light should flash blue."); blinked = true; }
+  catch (e) { log("Error sending: " + e.message); }
+};
+
+$("bye").onclick = async () => {
+  try { await send("BYE\n"); } catch (e) { /* the robot hangs up before answering: expected */ }
+  try { device && device.gatt.connected && device.gatt.disconnect(); } catch (e) {}
+};
+
+// Gamepad: show the standard-mapping values (same names the robot code uses)
+const AXES = ["left_x", "left_y", "right_x", "right_y"];
+const BTN = { 0:"a", 1:"b", 2:"x", 3:"y", 4:"left_bumper", 5:"right_bumper", 6:"left_trigger", 7:"right_trigger",
+              8:"back", 9:"start", 10:"left_stick", 11:"right_stick", 12:"dpad_up", 13:"dpad_down", 14:"dpad_left", 15:"dpad_right" };
+function pollPad() {
+  const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+  if (pads.length) {
+    const p = pads[0];
+    if (!gotPad) { gotPad = true; updateVerdict(); }
+    const ax = AXES.map((n, i) => {
+      let v = p.axes[i] || 0; if (n.endsWith("_y")) v = -v;   // + = pushed forward, like the robot code
+      return `${n.padEnd(8)} ${v >= 0 ? "+" : ""}${v.toFixed(2)}`;
+    }).join("\n");
+    const held = p.buttons.map((b, i) => (b.pressed ? (BTN[i] || "button " + i) : null)).filter(Boolean).join(", ") || "-";
+    $("pad").textContent = `${p.id}\nmapping: ${p.mapping || "(not standard)"}   gamepads seen: ${pads.length}\n\n${ax}\n\nheld: ${held}`;
+  }
+  requestAnimationFrame(pollPad);
+}
+
+runChecks();
+requestAnimationFrame(pollPad);
+</script>
+</body>
+</html>
