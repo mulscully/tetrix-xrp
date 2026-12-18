@@ -503,3 +503,5 @@ It is laid out and routed in EasyEDA. Before ordering: final edits and silkscree
 **Web page fix.** On the student page, the controller picture in the Controls section barely reacted to the controller, so it looked as if the page wasn't seeing it when no robot was connected. Now pressed buttons and triggers get a bright orange ring and the stick tops move with the sticks, with or without a robot. It is published; the teacher confirmed it works with a real controller. (Chrome only shows a controller to a page after a button on it is pressed.)
 
 **On GitHub:** the V3 board files and the case notes are now in the repository's `reference` folder.
+
+**Version 0.10.1 released (December 18).** A bug-fix release with both controller picture fixes. The Windows app is a download on GitHub (release 0.10.1), and the student page shows the new version. The robot code didn't change, so the robots stay on 0.10.0 and need no update. Still to do: put the new app on the other laptops.
