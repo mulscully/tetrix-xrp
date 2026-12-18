@@ -5,6 +5,11 @@ FIX = bug fixes only, MINOR = new features, MAJOR = every robot must be updated 
 The robot code, the student web page and MPRobotics GameField share one version number.
 Each robot reports its version over Bluetooth; the web page and GameField show it and say when a robot needs updating.
 
+## Not released yet
+
+**MPRobotics GameField**
+- The controller pictures now keep lighting up during a match (before, they greyed out and froze while a match ran).
+
 ## 0.10.0 (2026-12-10): aux motors, tabs and code view
 
 **Student web page**

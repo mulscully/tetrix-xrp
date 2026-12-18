@@ -1109,12 +1109,11 @@ class FieldWindow(QMainWindow):
         self.status_message("XRP power levels will be learned again from each TETRIX robot's next readings.")
 
     def update_pictures(self):
-        """Light up what is pressed on every controller picture - only between matches."""
-        live = not self.match_on
+        """Light up what is pressed on every controller picture, between matches and during them."""
+        live = True
         states = {}
-        if live:
-            for i in self.pads.connected():
-                states[f"pad:{i}"] = self.pads.read(i)
+        for i in self.pads.connected():
+            states[f"pad:{i}"] = self.pads.read(i)
         arrows = self.arrows if self.isActiveWindow() else set()
         cards = list(self.ctrl_list.cards.values()) + [b.ctrl_slot.card for b in self.boxes if b.ctrl_slot.card]
         for card in cards:
