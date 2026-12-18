@@ -499,3 +499,7 @@ It is laid out and routed in EasyEDA. Before ordering: final edits and silkscree
 **Electronics case** (its own session). Requirements only so far: a 3D-printed cover that fastens to the existing printed bracket, over the XRP, the V3 board, the MDD10A and the converter.
 
 **GameField fix.** The controller pictures in MPRobotics GameField used to grey out and freeze while a match ran. They now keep lighting up during a match, showing what each driver is pressing. The app is rebuilt and its self-test passed; it still needs a check with a real controller, and it will go into the next release.
+
+**Web page fix.** On the student page, the controller picture in the Controls section barely reacted to the controller, so it looked as if the page wasn't seeing it when no robot was connected. Now pressed buttons and triggers get a bright orange ring and the stick tops move with the sticks, with or without a robot. It is published; it was checked with a pretend controller, not yet a real one. (Chrome only shows a controller to a page after a button on it is pressed.)
+
+**On GitHub:** the V3 board files and the case notes are now in the repository's `reference` folder.
