@@ -628,7 +628,13 @@ function pictureLive() {                  // pressed buttons get an outline whil
   const p = link.pad || {};
   for (const [input, id] of Object.entries(PIC_PARTS)) {
     const part = $(id); if (!part) continue;
-    const on = input.endsWith("_trigger") ? p[input] > 0.5 : !!p[input];
+    let on = input.endsWith("_trigger") ? p[input] > 0.1 : !!p[input];
+    if (input === "left_stick" || input === "right_stick") {   // the stick tops move with the sticks
+      const side = input.split("_")[0], x = p[side + "_x"] || 0, y = p[side + "_y"] || 0;
+      const [cx, cy] = side === "left" ? [38, 44] : [96, 66];
+      part.setAttribute("cx", cx + x * 5); part.setAttribute("cy", cy - y * 5);
+      on = on || !!(x || y);
+    }
     part.classList.toggle("pressed", on);
   }
 }

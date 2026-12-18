@@ -7,6 +7,9 @@ Each robot reports its version over Bluetooth; the web page and GameField show i
 
 ## Not released yet
 
+**Student web page**
+- The controller picture in the Controls section now shows the controller live: pressed buttons and triggers get an orange ring, and the stick tops move. (Before, presses showed only as a thin dark outline and the sticks never moved.)
+
 **MPRobotics GameField**
 - The controller pictures now keep lighting up during a match (before, they greyed out and froze while a match ran).
 

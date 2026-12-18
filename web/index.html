@@ -83,7 +83,7 @@
   #ctrlCode { font:12px/1.45 ui-monospace, Consolas, monospace; background:var(--bg); border:1px solid var(--line); border-radius:8px;
               padding:8px; white-space:pre; overflow:auto; max-height:320px; margin:8px 0 0; }
   #ctrlsvg .part { fill:#e4e7eb; stroke:#8a929c; stroke-width:1.2; cursor:pointer; }
-  #ctrlsvg .part.pressed { stroke:#111 !important; stroke-width:2.5 !important; }
+  #ctrlsvg .part.pressed { stroke:#e8730c !important; stroke-width:3.5 !important; filter:drop-shadow(0 0 2px #e8730c); }
   #ctrlsvg .body { fill:#fafbfc; stroke:#8a929c; stroke-width:1.5; }
   #ctrlsvg text { font:bold 8px system-ui, sans-serif; fill:#4a5260; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
   .warnbox { border:1px solid var(--warn); background:#fff8e6; color:#6b4a00; border-radius:8px; padding:8px 10px; margin-top:8px; font-size:14px; }
@@ -827,6 +827,6 @@ checkBrowser();
 setInterval(tick, 50);
 refresh();
 </script>
-<script src="controls.js"></script>
+<script src="controls.js?v=2026-12-18"></script>
 </body>
 </html>
