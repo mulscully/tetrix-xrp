@@ -65,7 +65,7 @@ NICK_MAX = 12
 
 # The project's version (also in VERSION, the web page and MPRobotics GameField). The robot
 # reports it (I,v,...) so a laptop can tell a robot with older software.
-VERSION = "0.10.0"
+VERSION = "0.10.1"
 SEND_GAP_MS = 250       # at least this long between two lines sent to the laptop
 
 

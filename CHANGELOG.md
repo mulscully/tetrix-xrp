@@ -5,7 +5,9 @@ FIX = bug fixes only, MINOR = new features, MAJOR = every robot must be updated 
 The robot code, the student web page and MPRobotics GameField share one version number.
 Each robot reports its version over Bluetooth; the web page and GameField show it and say when a robot needs updating.
 
-## Not released yet
+## 0.10.1 (2026-12-18): controller picture fixes
+
+Bug fixes only. **Robots don't need updating:** robots on 0.10.0 work fully with 0.10.1.
 
 **Student web page**
 - The controller picture in the Controls section now shows the controller live: pressed buttons and triggers get an orange ring, and the stick tops move. (Before, presses showed only as a thin dark outline and the sticks never moved.)

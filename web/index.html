@@ -498,7 +498,7 @@ function heard(text) {
   }
 }
 
-const VERSION = "0.10.0";        // the project's version (also VERSION, robot/tetrix_engine.py, app/protocol.py)
+const VERSION = "0.10.1";        // the project's version (also VERSION, robot/tetrix_engine.py, app/protocol.py)
 const ROBOT_NEEDS = "0.10.0";    // robots older than this get a "please update" note
 document.querySelectorAll(".verSlot").forEach(e => e.textContent = VERSION);
 function verNum(v) { return String(v || "0").split(".").map(x => parseInt(x, 10) || 0); }

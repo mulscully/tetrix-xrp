@@ -1,6 +1,6 @@
 # MPRobotics GameField: TETRIX robots on the SparkFun XRP
 
-**Version 0.10.0** · [What changed](CHANGELOG.md) · MIT licence
+**Version 0.10.1** · [What changed](CHANGELOG.md) · MIT licence
 
 A classroom robotics system from MPRobotics (team 1168) at Malvern Preparatory School. TETRIX MAX robots (and stock XRP kit robots) run on a SparkFun XRP controller and are driven over Bluetooth with Xbox-style controllers.
 
