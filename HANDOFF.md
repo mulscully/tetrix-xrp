@@ -16,7 +16,7 @@ A teacher at Malvern Prep runs TETRIX MAX robots (TorqueNADO 44260 motors with e
 
 Goal: autonomous and teleop written by students, driven from a laptop over **Bluetooth** (school Wi-Fi blocks robot access points). A game is planned for 3 robots at once. There are **2 TETRIX robots** (XRP-220ec, XRP-4a615) and **1 stock XRP kit robot** (XRP-313a5, added 2026-11-30); the teacher has 10 V1 adapter boards and a V2 board on order.
 
-## Where we are (2026-12-18, version 0.10.0)
+## Where we are (2026-12-18, version 0.10.1)
 
 | Phase | Status |
 | --- | --- |
@@ -134,6 +134,7 @@ Follow `DEVELOPMENT_PLAN.md`:
 **App renamed (teacher, 2026-12-10): "TETRIX Field" -> "MPRobotics GameField"** (trademark caution: TETRIX is Pitsco's; using it inside a product name is weaker than using it to describe compatibility). Program `MPRobotics GameField.exe` in `app/dist/MPRobotics GameField/`, demo launcher `MPRobotics GameField (demo).bat`. Older notes and the Work Summary's history still say TETRIX Field; screenshots show the old title. The repository name `tetrix-xrp` stays (it describes compatibility).
 
 **Open as of 2026-12-18:**
+- **Released 0.10.1 (2026-12-18):** both controller picture fixes. GitHub release v0.10.1 has `MPRobotics-GameField-0.10.1-windows.zip` (clean build, no settings files). VERSION is 0.10.1 in all four places, but **ROBOT_NEEDS stays 0.10.0**: the robot code didn't change, so robots were NOT updated and still report 0.10.0, which gives no warning. The next robot update will make them report 0.10.1. Other laptops: replace their app folder with the 0.10.1 one.
 - **GameField fix (not released yet):** the controller pictures used to grey out and freeze during a match (deliberately, `update_pictures` only ran between matches). Now they stay live all the time. Rebuilt in `app/dist/MPRobotics GameField`, self-test PASS; **confirmed by the teacher with a real controller (2026-12-18).** In CHANGELOG under "Not released yet"; goes into the next release (the v0.10.0 zip and other laptops still have the old app). No version bump for it alone.
 - **Building the app from Git Bash:** `build_portable.bat` doesn't run from here; run PyInstaller directly, then robocopy with `MSYS_NO_PATHCONV=1` (otherwise Git Bash turns `/MIR` into a path and the copy silently fails, leaving the old exe).
 - **V3 board and case** run in their own sessions; see the status table.
