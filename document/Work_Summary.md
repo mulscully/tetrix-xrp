@@ -485,3 +485,17 @@ On the afternoon of December 10, all five robots were updated by USB, one at a t
 DemoBot 2 has a V1 board, so it can't use Motor 3; Motor 4 works.
 
 **Still to do:** copy the new MPRobotics GameField to the other laptops (or download it from the 0.10.0 release on GitHub), then try sending controls by USB and driving with them, a continuous servo, and a real motor on Motor 3 or 4.
+
+## December 15-18: V3 board, a case, and a GameField fix
+
+**V3 adapter board** (its own session). The agreed changes from V2:
+- the 12 V battery wires straight into the board, with screw terminals feeding the MDD10A and the 9 V converter, replacing the hand-made splitter
+- a mini blade fuse and a 12 V power light
+- a real 12 V battery gauge, read on XRP pin GP45
+- no I2C connector: the XRP's own Qwiic socket is used instead
+
+It is laid out and routed in EasyEDA. Before ordering: final edits and silkscreen, then export the order files (Gerber zip, BOM, Pick and Place) into `reference\V3_order`.
+
+**Electronics case** (its own session). Requirements only so far: a 3D-printed cover that fastens to the existing printed bracket, over the XRP, the V3 board, the MDD10A and the converter.
+
+**GameField fix.** The controller pictures in MPRobotics GameField used to grey out and freeze while a match ran. They now keep lighting up during a match, showing what each driver is pressing. The app is rebuilt and its self-test passed; it still needs a check with a real controller, and it will go into the next release.
